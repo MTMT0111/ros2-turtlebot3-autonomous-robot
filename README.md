@@ -125,6 +125,8 @@ Map Generation
 Navigation2 Path Planning
         ↓
 Robot Motion Control
+
+```
 ## Build Workspace
 ```bash
 cd ~/ros2_ws

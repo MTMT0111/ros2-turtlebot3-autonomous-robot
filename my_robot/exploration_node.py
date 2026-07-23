@@ -1,14 +1,13 @@
 import rclpy
 from rclpy.node import Node
-from nav_msgs.msg import OccupancyGrid
-
+import nav_msgs.msg
 
 class ExplorationNode(Node):
     def __init__(self):
         super().__init__('exploration_node')
 
         self.subscription = self.create_subscription(
-            OccupancyGrid,
+            nav_msgs.msg.OccupancyGrid,
             '/map',
             self.map_callback,
             10
