@@ -1,235 +1,59 @@
-# ROS2 TurtleBot3 Autonomous Robot Project
-## Project Overview
+# TurtleBot3 · LiDAR, mapping and navigation
 
-This project follows a modular ROS2 package design, separating perception, planning, and control components.
+[![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test log](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/49080158455)
 
-This project is a ROS2-based autonomous robot simulation using TurtleBot3, Gazebo, and RViz.
+**Why did a saved map have zero frontiers when the image still showed gray space?** I used a TurtleBot3 Burger in a nine-pillar Gazebo world to study how laser readings become a map, and what changes when Nav2 reloads it.
 
-The robot can:
+![The saved nine-pillar map. Orange marks unknown cells sharing an edge with free space. Of 90 connected groups, 73 contain a single cell.](docs/frontiers.svg)
 
-- move using velocity commands
-- avoid obstacles using LiDAR
-- build a map using SLAM
-- navigate autonomously using a saved map
+## One image, two interpretations
 
-This project demonstrates a complete robotics workflow including simulation, mapping, and navigation.
-## Robotics Concepts
+Both configurations load the same [128 × 123 PGM](maps/my_map.pgm) at 5 cm per cell. I changed only the free-space threshold and compared the offline decoder with the [Humble map server](test/ros_map_smoke.py) cell by cell.
 
-This project demonstrates several key robotics concepts:
+| Map configuration | Free | Occupied | Unknown | Frontier |
+| --- | ---: | ---: | ---: | ---: |
+| [Original · 0.25](maps/my_map.yaml) | 14,863 | 881 | 0 | 0 |
+| [Navigation default · 0.196](maps/my_map_trinary.yaml) | 7,890 | 881 | 6,973 | 130 |
 
-- ROS2 node communication (topics, publishers, subscribers)
-- LiDAR sensor data processing
-- SLAM (Simultaneous Localization and Mapping)
-- Occupancy Grid Map generation
-- Autonomous navigation using Navigation2
-- Robot pose estimation and coordinate frames
-## Environment
+For gray level 205, the [Nav2 trinary reader](https://github.com/ros-navigation/navigation2/blob/humble/nav2_map_server/src/map_io.cpp#L225-L241) computes `1 − 205/255 ≈ 0.19608`. That falls below 0.25, so gray gets labeled free. The lower cutoff keeps it unknown.
 
-Operating System:
-- Ubuntu 22.04 (WSL)
+The [detector](my_robot/frontiers.py) counts each unknown cell that shares an edge with free space. **129 of 130** also touch an occupied cell. Sending those coordinates straight to Nav2 would put most goals against a wall or a pillar. The [ROS observer](my_robot/exploration_node.py) reports the count. Goal selection and dispatch remain open.
 
-Robot Framework:
-- ROS2 Humble
+### Reproduce the comparison without ROS
 
-Simulation:
-- Gazebo
-
-Visualization:
-- RViz2
-
-Robot Model:
-- TurtleBot3 Burger
-
-Programming Language:
-- Python
-## Requirements
-
-Install required ROS2 packages:
-
-sudo apt install ros-humble-turtlebot3*
-sudo apt install ros-humble-navigation2
-sudo apt install ros-humble-cartographer*
-sudo apt install ros-humble-gazebo-ros-pkgs
-## Project Structure
-
-```
-my_robot/
-├── my_robot/                # Core ROS2 Python nodes
-│   ├── __init__.py
-│   ├── hello_ros.py         # Basic ROS2 node example
-│   ├── move_robot.py        # Velocity control node
-│   ├── avoid_obstacle.py    # LiDAR-based obstacle avoidance
-│   ├── slam_drive.py        # Manual driving during SLAM
-│   └── exploration_node.py  # Frontier exploration (WIP)
-│
-├── launch/                  # Launch files
-│   ├── sim.launch.py        # Launch Gazebo simulation
-│   ├── slam.launch.py       # Launch SLAM (Cartographer)
-│   └── nav.launch.py        # Launch Navigation2
-│
-├── maps/                    # Saved maps
-│   ├── my_map.pgm
-│   └── my_map.yaml
-│
-├── config/                  # Navigation parameters (Nav2 config)
-│
-├── screenshots/             # Visualization results
-│   ├── gazebo.png
-│   ├── slam_map.png
-│   └── navigation.png
-│
-├── resource/                # ROS2 package resource index
-│   └── my_robot
-│
-├── test/                    # Unit tests (optional)
-│
-├── package.xml              # ROS2 package metadata
-├── setup.py                 # Python package setup
-├── setup.cfg
-├── README.md
-└── .gitignore
-```
-
-## System Architecture
-
-```
-The robot system consists of several main modules:
-
-Perception
-    LiDAR sensor provides environment data
-
-Mapping
-    Cartographer SLAM generates an occupancy grid map
-
-Localization
-    AMCL estimates robot pose in the map
-
-Planning
-    Navigation2 global planner computes the path
-
-Control
-    Velocity commands are published to /cmd_vel
-```
-
-## System Pipeline
-
-```
-Gazebo Simulation
-        ↓
-Sensor Data (LiDAR)
-        ↓
-SLAM Mapping
-        ↓
-Map Generation
-        ↓
-Navigation2 Path Planning
-        ↓
-Robot Motion Control
-
-```
-## Build Workspace
-```bash
-cd ~/ros2_ws
-colcon build
-source install/setup.bash
-```
-## Run Simulation
-```bash
-source /opt/ros/humble/setup.bash
-export TURTLEBOT3_MODEL=burger
-
-ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
-```
-## Manual Control
-```bash
-source /opt/ros/humble/setup.bash
-export TURTLEBOT3_MODEL=burger
-
-ros2 run turtlebot3_teleop teleop_keyboard
-```
-Controls:
-
-w - forward  
-x - backward  
-a - turn left  
-d - turn right  
-s - stop
-## Obstacle Avoidance
-```bash
-cd ~/ros2_ws
-source /opt/ros/humble/setup.bash
-source install/setup.bash
-
-ros2 run my_robot avoid_obstacle
-```
-## Frontier Exploration (Work in Progress)
-
-This project also includes an initial frontier exploration module.
-
-The exploration node subscribes to the `/map` topic, detects frontier cells
-(unknown cells adjacent to known free space), and estimates the amount of
-unexplored area in the environment.
-
-Run:
+From the repository root, use Python 3.10+ with the standard library.
 
 ```bash
-cd ~/ros2_ws
-source /opt/ros/humble/setup.bash
-source install/setup.bash
-
-ros2 run my_robot exploration_node
+python3 -m my_robot.map_report maps/my_map.yaml
+python3 -m my_robot.map_report --svg frontiers.svg
+python3 -m unittest test.test_frontiers test.test_scan_policy -v
 ```
-## SLAM Mapping
-```bash
-source /opt/ros/humble/setup.bash
-export TURTLEBOT3_MODEL=burger
 
-ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=True
-```
-## Save Map
-```bash
-ros2 run nav2_map_server map_saver_cli -f ~/ros2_ws/src/my_robot/maps/my_map
-```
-## Autonomous Navigation
-```bash
-source /opt/ros/humble/setup.bash
-export TURTLEBOT3_MODEL=burger
+## What the robot sees
 
-ros2 launch turtlebot3_navigation2 navigation2.launch.py \
-map:=$HOME/ros2_ws/src/my_robot/maps/my_map.yaml \
-use_sim_time:=True
-```
-## Important ROS2 Topics
+| [Gazebo · scan rays](screenshots/gazebo.png) | [RViz · map and costs](screenshots/slam_map.png) | [Nav2 · goal feedback](screenshots/navigation.png) |
+| --- | --- | --- |
+| ![Laser rays interrupted by pillars](screenshots/gazebo.png) | ![Map and local costmap in RViz](screenshots/slam_map.png) | ![Active navigation and localization, feedback reached](screenshots/navigation.png) |
 
-/cmd_vel    Robot velocity commands  
-/scan       LiDAR sensor data  
-/map        Occupancy grid map  
-/odom       Robot odometry  
-/tf         Coordinate frame transformations
-## Demo
+The archived RViz views show `reached` and two panel load errors. They capture a session. Repeated goal success rates and physical robot trials have yet to be measured.
 
-Features demonstrated in this project:
+**A second coordinate check.** The [Burger model](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/humble/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf#L145-L151) starts its scan at zero. Taking the middle reading for “forward” would point behind the robot. The [steering policy](my_robot/scan_policy.py) now computes each beam's angle and wraps it around zero. [Tests](test/test_scan_policy.py) put the same obstacle into scans starting at 0° and −180° and check for the same turn.
 
-- TurtleBot3 simulation in Gazebo
-- LiDAR-based obstacle detection
-- SLAM mapping
-- Autonomous navigation
-- ROS2 Python nodes
-## Author
+## Run in Gazebo
 
-ROS2 Robotics Project
+Target environment: Ubuntu 22.04, ROS 2 Humble, Gazebo Classic and TurtleBot3 Burger. [Install dependencies and build the package](docs/environment.md). Source your workspace in each terminal.
 
-Author: MTMT
-## Screenshots
+| Phase | Command |
+| --- | --- |
+| Start the world | `ros2 launch my_robot sim.launch.py` |
+| Map with Cartographer | `ros2 launch my_robot slam.launch.py` and drive with `ros2 run turtlebot3_teleop teleop_keyboard` |
+| Navigate on the saved map | Stop mapping and teleop, keep Gazebo open, then run `ros2 launch my_robot nav.launch.py` |
+| Inspect the loaded grid | `ros2 run my_robot exploration_node` |
 
-### Gazebo Simulation
+For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle` with Gazebo alone. Use one velocity publisher at a time. The controller assumes a forward-aligned scan frame and makes local decisions without a planner.
 
-![Gazebo](screenshots/gazebo.png)
+TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-### SLAM Mapping
+**Next experiment** · Compare raw frontier counts with reachable free-space approach points after footprint inflation. Log rejected goals separately from failed navigation attempts.
 
-![SLAM](screenshots/slam_map.png)
-
-### Navigation
-
-![Navigation](screenshots/navigation.png)
+[Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)

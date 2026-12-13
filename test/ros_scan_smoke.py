@@ -27,7 +27,8 @@ def wait_for(executor, condition, description):
 def main():
     """Check package assets, best-effort delivery, steering and stale input."""
     share = Path(get_package_share_directory('my_robot'))
-    for name in ('maps/my_map.yaml', 'maps/my_map.pgm', 'launch/nav.launch.py',
+    for name in ('maps/my_map.yaml', 'maps/my_map_trinary.yaml', 'maps/my_map.pgm',
+                 'launch/nav.launch.py',
                  'launch/sim.launch.py', 'launch/slam.launch.py', 'launch/system.launch.py'):
         assert (share / name).is_file(), name
 
