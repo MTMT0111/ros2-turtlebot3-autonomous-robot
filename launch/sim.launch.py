@@ -1,18 +1,8 @@
-from launch import LaunchDescription
-from launch.actions import ExecuteProcess
-import os
+"""Start TurtleBot3 World in Gazebo."""
+
+from my_robot.bringup import include, turtlebot_launch
 
 
 def generate_launch_description():
-    turtlebot3_model = os.environ.get('TURTLEBOT3_MODEL', 'burger')
-
-    return LaunchDescription([
-        ExecuteProcess(
-            cmd=[
-                'ros2', 'launch',
-                'turtlebot3_gazebo',
-                'turtlebot3_world.launch.py'
-            ],
-            output='screen'
-        )
-    ])
+    """Launch the simulated world without mapping or navigation."""
+    return turtlebot_launch(include('turtlebot3_gazebo', 'turtlebot3_world.launch.py'))

@@ -1,19 +1,11 @@
-from launch import LaunchDescription
-from launch.actions import ExecuteProcess
+"""Start the simulation and mapping together."""
+
+from my_robot.bringup import include, turtlebot_launch
+
 
 def generate_launch_description():
-
-    gazebo = ExecuteProcess(
-        cmd=['ros2','launch','turtlebot3_gazebo','turtlebot3_world.launch.py'],
-        output='screen'
+    """Compose the same launches used by the individual workflow."""
+    return turtlebot_launch(
+        include('my_robot', 'sim.launch.py'),
+        include('my_robot', 'slam.launch.py'),
     )
-
-    slam = ExecuteProcess(
-        cmd=['ros2','launch','turtlebot3_cartographer','cartographer.launch.py','use_sim_time:=True'],
-        output='screen'
-    )
-
-    return LaunchDescription([
-        gazebo,
-        slam
-    ])

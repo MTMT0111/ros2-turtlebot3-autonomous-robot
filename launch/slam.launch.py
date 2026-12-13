@@ -1,16 +1,10 @@
-from launch import LaunchDescription
-from launch.actions import ExecuteProcess
+"""Run Cartographer against the simulated clock."""
+
+from my_robot.bringup import include, turtlebot_launch
 
 
 def generate_launch_description():
-    return LaunchDescription([
-        ExecuteProcess(
-            cmd=[
-                'ros2', 'launch',
-                'turtlebot3_cartographer',
-                'cartographer.launch.py',
-                'use_sim_time:=True'
-            ],
-            output='screen'
-        )
-    ])
+    """Launch mapping against an existing Gazebo process."""
+    return turtlebot_launch(
+        include('turtlebot3_cartographer', 'cartographer.launch.py', use_sim_time='true')
+    )
