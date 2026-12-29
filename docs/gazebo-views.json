@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": "1.25m",
+    "outcome": "succeeded",
+    "target_cell": [
+      32,
+      32
+    ],
+    "result_cell": [
+      32,
+      33
+    ],
+    "visible_at_target": 9,
+    "visible_at_result": 7,
+    "same_frontiers": 7
+  },
+  {
+    "run_id": "2.30m",
+    "outcome": "succeeded",
+    "target_cell": [
+      32,
+      89
+    ],
+    "result_cell": [
+      32,
+      87
+    ],
+    "visible_at_target": 14,
+    "visible_at_result": 9,
+    "same_frontiers": 8
+  },
+  {
+    "run_id": "4.30m",
+    "outcome": "succeeded",
+    "target_cell": [
+      79,
+      18
+    ],
+    "result_cell": [
+      77,
+      19
+    ],
+    "visible_at_target": 17,
+    "visible_at_result": 12,
+    "same_frontiers": 12
+  }
+]

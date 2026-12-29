@@ -28,6 +28,7 @@ for limit in 1.25 2.30 4.30; do
   python3 experiments/gazebo/trial.py "$out/$limit" "$limit" "${3:-0.10}"
 done
 cat "$out"/{1.25,2.30,4.30}/events.jsonl > "$out/events.jsonl"
-python3 "$bench/nav_bench.py" "$out/events.jsonl" > "$out/report.json"
+python3 "$bench/nav_bench.py" "$out/events.jsonl" --compare-goals --svg "$out/routes.svg" > "$out/report.json"
+python3 -m experiments.gazebo.overlay "$out/report.json" "$out/map.svg"
 python3 -m experiments.gazebo.visibility "$out/report.json" > "$out/visibility.json"
 python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["summary"])' "$out/report.json"

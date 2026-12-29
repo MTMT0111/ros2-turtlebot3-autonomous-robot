@@ -8,11 +8,6 @@ on:
         required: true
         default: '0.10'
         options: ['0.10', '0.03']
-  push:
-    branches: [experiment/headless-nav2]
-    paths:
-      - 'experiments/gazebo/**'
-      - '.github/workflows/gazebo.yml'
 
 permissions:
   contents: read
@@ -32,7 +27,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: MTMT0111/nav2-run-bench
-          ref: d38695f3d4abd4009047b7ff834bc1b6c9847440
+          ref: 95cb0b69c2662e9db2c25b73773d4f593f357ad5
           path: bench
           persist-credentials: false
       - name: Install Humble simulation packages
@@ -45,7 +40,7 @@ jobs:
             ros-humble-robot-state-publisher ros-humble-navigation2 ros-humble-nav2-bringup
       - name: Run each goal in a fresh simulator
         env:
-          XY_TOLERANCE: ${{ inputs.xy_tolerance || '0.03' }}
+          XY_TOLERANCE: ${{ inputs.xy_tolerance }}
         run: |
           source /opt/ros/humble/setup.bash
           bash experiments/gazebo/run.sh "$PWD/trials" "$PWD/bench" "$XY_TOLERANCE"

@@ -33,6 +33,23 @@ jobs:
           diff -u docs/frontiers.svg /tmp/frontiers.svg
           python3 -m my_robot.view_report --svg /tmp/viewpoint.svg
           diff -u docs/viewpoint.svg /tmp/viewpoint.svg
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: MTMT0111/nav2-run-bench
+          ref: 95cb0b69c2662e9db2c25b73773d4f593f357ad5
+          path: bench
+          persist-credentials: false
+      - name: Rebuild the two measured overlays from the six original action logs
+        run: |
+          for capture in gazebo gazebo-3cm; do
+            python3 bench/nav_bench.py "bench/examples/$capture.jsonl" --require-success \
+              --compare-goals --svg "/tmp/$capture-routes.svg" > "/tmp/$capture.json"
+            diff -u "bench/examples/$capture.svg" "/tmp/$capture-routes.svg"
+            python3 -m experiments.gazebo.overlay "/tmp/$capture.json" "/tmp/$capture.svg"
+            diff -u "docs/$capture.svg" "/tmp/$capture.svg"
+            python3 -m experiments.gazebo.visibility "/tmp/$capture.json" > "/tmp/$capture-views.json"
+            diff -u "docs/$capture-views.json" "/tmp/$capture-views.json"
+          done
       - name: Build and exercise the laser node over ROS topics
         run: |
           source /opt/ros/humble/setup.bash

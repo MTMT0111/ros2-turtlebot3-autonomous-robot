@@ -1,8 +1,24 @@
-# TurtleBot3 · From LiDAR maps to observation points
+# TurtleBot3 · Does arriving preserve the view?
 
 [![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
 
-**Where could a robot look next without driving into unknown space?** On this saved TurtleBot3 Burger map, 129 of 130 frontier cells touch obstacles. An [offline search](my_robot/viewpoints.py) finds a free cell with a clear line of sight to **17** of them.
+**Nav2 reported success for all six trips.** At the farthest target, the TurtleBot3 Burger was 9.19 cm away when the action finished in Gazebo. Its endpoint cell had a line of sight to just **12 of the 17** planned frontier cells. Tightening the XY tolerance from 10 to 3 cm brought it into the intended cell, adding 2.3 s of simulation time.
+
+![Gazebo odometry on the nine-pillar map at 10 cm XY tolerance. Rings locate the three goals and dots mark the observed endpoints.](docs/gazebo.svg)
+
+| Grid budget | Planned view | 10 cm · endpoint view / time | 3 cm · endpoint view / time |
+| --- | ---: | ---: | ---: |
+| 1.25 m | 9 | 7 cells / 9.9 s | 9 cells / 11.8 s |
+| 2.30 m | 14 | 9 cells / 15.8 s | 10 cells / 18.1 s |
+| 4.30 m | 17 | 12 cells / 21.0 s | 17 cells / 23.3 s |
+
+The budget selects a goal. Nav2 plans the actual drive. Each run starts in a fresh simulator with a fixed map alignment and world-referenced odometry. The view counts use the **center of the cell** containing the latest measured pose. They estimate visibility on a saved grid. No new map data was collected. With one run per combination, variability across repeats is still unknown.
+
+[3 cm map](docs/gazebo-3cm.svg) · [Run protocol and raw logs](experiments/gazebo/) · [10 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52521223461) · [3 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52522224902)
+
+## How were the targets chosen?
+
+On this saved TurtleBot3 Burger map, 129 of 130 frontier cells touch obstacles. An [offline search](my_robot/viewpoints.py) finds a free cell with a clear line of sight to **17** of them.
 
 ![A 4.30 m four-connected path around the pillars. Orange rays reach 17 frontier cells from one viewpoint.](docs/viewpoint.svg)
 
@@ -97,6 +113,6 @@ For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-**Next experiment** · Ask the Nav2 planner for paths to the shortlisted cells and record rejections, execution failures and newly observed cells separately.
+**Next experiment** · Repeat each target with AMCL, record localization drift and compare newly observed map cells with the geometric estimates.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)
