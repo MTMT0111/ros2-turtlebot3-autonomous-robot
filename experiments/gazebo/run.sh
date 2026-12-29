@@ -12,6 +12,8 @@ export GAZEBO_MODEL_DATABASE_URI=""
 export TURTLEBOT3_MODEL=burger ROS_LOCALHOST_ONLY=1
 # Use one local DDS implementation for the simulator, lifecycle services and action client.
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+# Loopback uses unicast. Allow ports for all the separate Nav2 and Gazebo processes.
+export CYCLONEDDS_URI='<CycloneDDS><Domain Id="any"><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>32</MaxAutoParticipantIndex></Discovery></Domain></CycloneDDS>'
 export ALSOFT_DRIVERS=null
 export PYTHONPATH="$PWD:$bench:${PYTHONPATH:-}"
 export PYTHONUNBUFFERED=1
