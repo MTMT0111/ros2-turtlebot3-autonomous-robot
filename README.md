@@ -97,7 +97,9 @@ The [detector](my_robot/frontiers.py) counts each unknown cell that shares an ed
 ```bash
 python3 -m my_robot.map_report maps/my_map.yaml
 python3 -m my_robot.map_report --svg frontiers.svg
-python3 -m unittest test.test_frontiers test.test_viewpoints test.test_scan_policy -v
+for suite in frontiers viewpoints scan_policy; do
+  python3 -m unittest discover -s test -p "test_$suite.py" -v
+done
 ```
 
 ## What the robot sees
