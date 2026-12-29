@@ -25,7 +25,7 @@ for limit in 1.25 2.30 4.30; do
   export ROS_DOMAIN_ID=$((70+i))
   export GAZEBO_MASTER_URI="http://127.0.0.1:$((11450+i))"
   echo "Starting trial for $limit m grid budget"
-  python3 experiments/gazebo/trial.py "$out/$limit" "$limit" "${3:-0.10}"
+  python3 experiments/gazebo/trial.py "$out/$limit" "$limit" "${3:-0.10}" "${4:-fixed}"
 done
 cat "$out"/{1.25,2.30,4.30}/events.jsonl > "$out/events.jsonl"
 python3 "$bench/nav_bench.py" "$out/events.jsonl" --compare-goals --svg "$out/routes.svg" > "$out/report.json"

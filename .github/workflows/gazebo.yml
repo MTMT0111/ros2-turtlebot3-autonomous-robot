@@ -8,6 +8,12 @@ on:
         required: true
         default: '0.10'
         options: ['0.10', '0.03']
+      localization:
+        description: 'Map alignment or AMCL initialization'
+        type: choice
+        default: fixed
+        required: true
+        options: [fixed, amcl, amcl-offset]
 
 permissions:
   contents: read
@@ -41,9 +47,10 @@ jobs:
       - name: Run each goal in a fresh simulator
         env:
           XY_TOLERANCE: ${{ inputs.xy_tolerance }}
+          LOCALIZATION: ${{ inputs.localization }}
         run: |
           source /opt/ros/humble/setup.bash
-          bash experiments/gazebo/run.sh "$PWD/trials" "$PWD/bench" "$XY_TOLERANCE"
+          bash experiments/gazebo/run.sh "$PWD/trials" "$PWD/bench" "$XY_TOLERANCE" "$LOCALIZATION"
       - name: Keep goal events, diagnostics and parameters
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
