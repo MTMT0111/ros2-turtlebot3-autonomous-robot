@@ -1,4 +1,4 @@
-# Six drives to three viewpoints
+# Twelve drives to three viewpoints
 
 Does a successful Nav2 action put the robot in the cell that made the goal attractive?
 
@@ -9,7 +9,7 @@ Does a successful Nav2 action put the robot in the cell that made the goal attra
 
 ![Three measured paths with 3 cm XY tolerance](../../docs/gazebo-3cm.svg)
 
-## What changed at the endpoint?
+## What changed at the endpoint in the first batch?
 
 Both settings returned success for each of the three goals. Each row below is one drive. The grid budget names a target selected before dispatch. The sampled distance includes the observed start and the latest odometry measurement at action completion.
 
@@ -26,14 +26,20 @@ The middle target illustrates a limitation of the metric. Its tighter run ended 
 
 [Visibility](visibility.py) projects the last measured result position into the saved grid, then scores the **cell center** with the original 0.60 m omnidirectional sight test. “Also in plan” counts common frontier IDs. Missing results with no measured pose and endpoints outside the planner's reachable cells have no visibility score. The simulation did not measure new map coverage or validate scan returns.
 
+## Repeat on main
+
+The [10 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52543171527) and [3 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52543179328) used [the same client revision](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/tree/4d843fc6e55762bd5389893189ff72fb30a4bf87/experiments/gazebo) and the same per-condition world and parameter files as before. All six actions succeeded again. Each observed endpoint mapped to the same cell as its counterpart in the table. The additional time at 3 cm was 2.0, 2.6 and 2.1 s respectively.
+
+[Repeat events at 10 cm](https://github.com/MTMT0111/nav2-run-bench/blob/cb2ce42820401ae79c969fe5ed19c36e86623e1d/examples/repeat-10cm.jsonl) · [Repeat events at 3 cm](https://github.com/MTMT0111/nav2-run-bench/blob/cb2ce42820401ae79c969fe5ed19c36e86623e1d/examples/repeat-3cm.jsonl) · [All four captures and package versions](https://github.com/MTMT0111/nav2-run-bench/blob/cb2ce42820401ae79c969fe5ed19c36e86623e1d/examples/gazebo-runs.json)
+
 ## Replay without ROS
 
 Run these commands from the root of this repository. Python 3.10+ is sufficient. Clone the evaluator into a fresh directory and use the same revision as [CI](../../.github/workflows/ros.yml).
 
 ```bash
 git clone https://github.com/MTMT0111/nav2-run-bench.git bench
-git -C bench checkout --detach 95cb0b69c2662e9db2c25b73773d4f593f357ad5
-for capture in gazebo gazebo-3cm; do
+git -C bench checkout --detach cb2ce42820401ae79c969fe5ed19c36e86623e1d
+for capture in gazebo gazebo-3cm repeat-10cm repeat-3cm; do
   python3 bench/nav_bench.py "bench/examples/$capture.jsonl" --compare-goals \
     --svg "$capture-routes.svg" > "$capture.json"
   python3 -m experiments.gazebo.overlay "$capture.json" "$capture-map.svg"
@@ -41,7 +47,7 @@ for capture in gazebo gazebo-3cm; do
 done
 ```
 
-Use fresh SVG names on each replay. [Capture metadata](https://github.com/MTMT0111/nav2-run-bench/blob/95cb0b69c2662e9db2c25b73773d4f593f357ad5/examples/gazebo-runs.json) includes SHA-256 checksums, selected package versions, source commits, terminal odometry stamps, sensor counts and the action UUIDs. The files above contain the original combined JSONL streams from the two jobs. Both captures used [this version of the action adapter](https://github.com/MTMT0111/nav2-run-bench/blob/d38695f3d4abd4009047b7ff834bc1b6c9847440/nav2_events.py).
+Use fresh SVG names on each replay. [Capture metadata](https://github.com/MTMT0111/nav2-run-bench/blob/95cb0b69c2662e9db2c25b73773d4f593f357ad5/examples/gazebo-runs.json) includes SHA-256 checksums, selected package versions, source commits, terminal odometry stamps, sensor counts and the action UUIDs. The files above contain the original combined JSONL streams from the two jobs. The first two captures used [this version of the action adapter](https://github.com/MTMT0111/nav2-run-bench/blob/d38695f3d4abd4009047b7ff834bc1b6c9847440/nav2_events.py).
 
 ## Run a new simulation
 
@@ -61,7 +67,7 @@ Each invocation needs a new output directory. The job retains the `gazebo-trials
 - [Scene generation](scene.py) uses the installed [Burger](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/humble/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf) and [nine-pillar world](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/humble/turtlebot3_gazebo/models/turtlebot3_world/model.sdf), a local floor and Gazebo Classic seed 42. Each goal gets a fresh server, ROS domain and Nav2 stack. Start and target yaw are zero.
 - The [drive plugin](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/ros2/gazebo_plugins/src/gazebo_ros_diff_drive.cpp#L563-L585) supplies world-referenced odometry. A fixed translation of (+2.0, +0.5) m places the starting point at (0.005, −0.005) m on [the trinary map](../../maps/my_map_trinary.yaml). The client checks fresh scan and odometry messages, initial position and TF agreement before sending the goal. AMCL and online SLAM are disabled. The transform is specific to this map and scene.
 - The two recorded [Nav2 parameter sets](https://github.com/ros-navigation/navigation2/blob/humble/nav2_bringup/params/nav2_params.yaml) differed only in the XY tolerances of the general goal checker and DWB controller. Both used a 0.15 m disk radius, 0.20 m/s maximum forward speed and 0.20 rad yaw tolerance. The global planner disallowed unknown space.
-- The [client](trial.py) records dispatch, acceptance and terminal status using simulation time. Paths join positions sampled every 0.10 s from the latest available odometry. Nav2 feedback is counted separately. The last odometry header was 34–92 ms ahead of the latest client clock tick in these six captures. Neither the path length nor the final XY error measures localization accuracy. The 3 cm job also saved the per-sample header stamps.
-- A 90 s simulation deadline records a client timeout and requests cancellation. Wall-time startup and infrastructure failures fail the job. Two earlier setup runs stopped before dispatch during [controller activation](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52519204009) and [DDS participant allocation](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52520566793). Both produced zero navigation attempts. All dispatched goals in the two captures are included.
+- The [client](trial.py) records dispatch, acceptance and terminal status using simulation time. Paths join positions sampled every 0.10 s from the latest available odometry. Nav2 feedback is counted separately. The last odometry header was 34–92 ms ahead of the latest client clock tick in the six drives of the first batch. Neither the path length nor the final XY error measures localization accuracy. The 3 cm job also saved the per-sample header stamps.
+- A 90 s simulation deadline records a client timeout and requests cancellation. Wall-time startup and infrastructure failures fail the job. Two earlier setup runs stopped before dispatch during [controller activation](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52519204009) and [DDS participant allocation](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52520566793). Both produced zero navigation attempts. All twelve dispatched goals are included across the four captures.
 
-One drive per setting and goal cannot establish a general success rate. Repeat trials, pose estimation errors and hardware evaluation remain open.
+Two drives per setting and goal cannot establish a general success rate. Larger trials, pose estimation errors and hardware evaluation remain open.

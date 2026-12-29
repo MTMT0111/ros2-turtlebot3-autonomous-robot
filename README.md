@@ -2,7 +2,7 @@
 
 [![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
 
-**Nav2 reported success for all six trips.** At the farthest target, the TurtleBot3 Burger was 9.19 cm away when the action finished in Gazebo. Its endpoint cell had a line of sight to just **12 of the 17** planned frontier cells. Tightening the XY tolerance from 10 to 3 cm brought it into the intended cell, adding 2.3 s of simulation time.
+**Nav2 reported success for all 12 trips.** At the farthest target in the first batch, the TurtleBot3 Burger was 9.19 cm away when the action finished in Gazebo. Its endpoint cell had a line of sight to just **12 of the 17** planned frontier cells. Tightening the XY tolerance from 10 to 3 cm brought it into the intended cell, adding 2.3 s of simulation time.
 
 ![Gazebo odometry on the nine-pillar map at 10 cm XY tolerance. Rings locate the three goals and dots mark the observed endpoints.](docs/gazebo.svg)
 
@@ -12,7 +12,9 @@
 | 2.30 m | 14 | 9 cells / 15.8 s | 10 cells / 18.1 s |
 | 4.30 m | 17 | 12 cells / 21.0 s | 17 cells / 23.3 s |
 
-The budget selects a goal. Nav2 plans the actual drive. Each run starts in a fresh simulator with a fixed map alignment and world-referenced odometry. The view counts use the **center of the cell** containing the latest measured pose. They estimate visibility on a saved grid. No new map data was collected. With one run per combination, variability across repeats is still unknown.
+The table shows the first batch. In a [second batch](https://github.com/MTMT0111/nav2-run-bench#repeat-on-the-published-workflow), all six endpoints fell in their corresponding cells again. At the farthest goal, the tighter run took 2.1 s longer. Two drives per combination give limited evidence about variability.
+
+The budget selects a goal. Nav2 plans the actual drive. Each run starts in a fresh simulator with a fixed map alignment and world-referenced odometry. The view counts use the **center of the cell** containing the latest measured pose. They estimate visibility on a saved grid. No new map data was collected.
 
 [3 cm map](docs/gazebo-3cm.svg) · [Run protocol and raw logs](experiments/gazebo/) · [10 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52521223461) · [3 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52522224902)
 
