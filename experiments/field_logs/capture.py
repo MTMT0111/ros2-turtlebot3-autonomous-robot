@@ -16,12 +16,15 @@ import rclpy
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu, JointState, LaserScan
+from tf2_msgs.msg import TFMessage
 import yaml
 
 from experiments.gazebo.frames import yaw_of
 from experiments.gazebo.processes import processes
 from experiments.gazebo.scene import make_world, OFFSET
 from .record import ROUTES, align, gyro_report, save_grid, steer, write_csv
+from .explore import pick, measure
+from my_robot.map_report import load_map
 
 
 def stamp(msg):
@@ -47,7 +50,8 @@ def run(folder, route):
     poses, wheels, commands, gyro = [], [], [], []
     maps, scans = [], []
     state = {'record': False, 'last': None, 'goal': 0, 'stop': None}
-    goals = ROUTES[route]
+    adaptive = route == 'explore'
+    goals = ROUTES['evaluation'][:2] if adaptive else ROUTES[route]
     info = dict(route=route, targets=goals, reached=[], maps={})
 
     def odom(msg):
@@ -85,6 +89,16 @@ def run(folder, route):
         if msg.info.width and msg.info.height:
             maps[:] = [msg]
 
+    def update_transform(msg):
+        for t in msg.transforms:
+            if t.header.frame_id == 'map' and t.child_frame_id == 'odom':
+                p = t.transform.translation
+                state['transform'] = [p.x, p.y, yaw_of(t.transform.rotation)]
+                state['transform_ns'] = stamp(t)
+
+    if adaptive:
+        node.create_subscription(TFMessage, '/tf', update_transform, qos_profile_sensor_data)
+
     node.create_subscription(Odometry, '/odom', odom, qos_profile_sensor_data)
     node.create_subscription(JointState, '/joint_states', encoders, qos_profile_sensor_data)
     node.create_subscription(Imu, '/imu', lambda msg: gyro.append(
@@ -111,7 +125,7 @@ def run(folder, route):
              and publish.get_subscription_count() == 1, 45)
         if dist(state['last'][1:3], [.005-OFFSET[0], -.005-OFFSET[1]]) > .02:
             raise RuntimeError('Check simulated starting point')
-        if route == 'evaluation':
+        if route == 'evaluation' or adaptive:
             base = Path(get_package_share_directory('slam_toolbox'))
             config = yaml.safe_load((base / 'config/mapper_params_online_async.yaml').read_text())
             config['slam_toolbox']['ros__parameters'].update(
@@ -131,7 +145,41 @@ def run(folder, route):
             if route == 'evaluation':
                 wait(lambda: state['goal'] >= 2, 50)
                 info['maps']['early'] = save_grid(folder, 'early', maps[-1])
-            wait(lambda: state['stop'] and poses[-1][0] >= state['stop'] + 1_000_000_000, 195)
+            def stopped():
+                return state['stop'] and poses[-1][0] >= state['stop'] + 1_000_000_000
+
+            wait(stopped, 195)
+            if adaptive:
+                info['legs'] = []
+                previous = None
+                # Observe a fresh update at rest. Every new plan uses only the
+                # saved map and the current map<-odom transform at this stop.
+                for k in range(3):
+                    prev = maps[-1]
+                    wait(lambda: maps[-1] is not prev and 'transform' in state, 15)
+                    name = f'stop{k}'
+                    meta = save_grid(folder, name, maps[-1])
+                    info['maps'][name] = meta
+                    current = load_map(folder / (name + '.yaml'))
+                    if previous is not None:
+                        last = info['legs'][-1]
+                        last['end'] = state['last']
+                        last['changes'] = measure(previous, current, last['proposal'])
+                        last['net_known'] = meta['known'] - info['maps'][f'stop{k-1}']['known']
+                    print('Exploration stop', k, meta, flush=True)
+                    if k == 2:
+                        break
+                    proposal = pick(current, state['last'][1:3], state['transform'])
+                    if proposal is None:
+                        info['reason'] = 'No further move selected in budget'
+                        break
+                    previous = current
+                    info['legs'].append(dict(start=state['last'], transform_ns=state['transform_ns'],
+                                             proposal=proposal))
+                    goals.extend(proposal['waypoints'])
+                    state['stop'] = None
+                    print('Next waypoints', proposal['waypoints'], flush=True)
+                    wait(stopped, 140)
             state['record'] = False
             # Wait for a gyro timestamp beyond the last reference pose. Callback
             # delivery may lag the matching wheel and world messages.
@@ -147,6 +195,13 @@ def run(folder, route):
             write_csv(folder/'joints.csv', 't_ns,left_rad,right_rad', wheels)
             write_csv(folder/'commands.csv', 't_ns,v_m_s,w_rad_s', commands)
             write_csv(folder/'imu.csv', 't_ns,wz_rad_s', gyro)
+    if adaptive:
+        # Planning while stationary can interrupt high-rate sensor collection.
+        # This experiment scores maps, not continuous wheel integration.
+        (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')
+        print('Exploration complete', len(info['legs']), flush=True)
+        node.destroy_node()
+        return
     rows, n = align(wheels, poses)
     info['gyro'] = gyro_report(gyro, rows)
     write_csv(folder/'aligned.csv', 't_ns,left_rad,right_rad,x_m,y_m,yaw_rad', rows)

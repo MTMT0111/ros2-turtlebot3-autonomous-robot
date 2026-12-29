@@ -20,7 +20,8 @@ i=0
 case "${2:-all}" in
   all) routes=(calibration evaluation validation) ;;
   validation) routes=(validation) ;;
-  *) echo 'Choose all or validation' >&2; exit 2 ;;
+  explore) routes=(explore) ;;
+  *) echo 'Choose all, validation or explore' >&2; exit 2 ;;
 esac
 for route in "${routes[@]}"; do
   i=$((i+1))

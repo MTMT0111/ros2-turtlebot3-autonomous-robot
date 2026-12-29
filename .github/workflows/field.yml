@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: 'Choose a full capture or the validation route only'
+        description: 'Capture fixed routes, repeat the zigzag, or explore from live maps'
         type: choice
         required: true
         default: all
-        options: [all, validation]
+        options: [all, validation, explore]
 
 permissions:
   contents: read
@@ -25,7 +25,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Test alignment and map serialization
-        run: python3 -m unittest discover -s test -p test_field_logs.py -v
+        run: |
+          python3 -m unittest discover -s test -p test_field_logs.py -v
+          python3 -m unittest discover -s test -p test_explore.py -v
       - name: Install simulation packages
         env:
           DEBIAN_FRONTEND: noninteractive
