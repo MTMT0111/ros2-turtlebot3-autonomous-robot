@@ -4,8 +4,6 @@ from bisect import bisect_left
 import csv
 from math import atan2, dist, hypot, isfinite, remainder, tau
 
-import yaml
-
 # World-frame targets in the lanes between obstacles, visited in order.
 ROUTES = {
     'calibration': [(-.55, -.50), (-.55, .55), (.55, .55), (.55, -.55), (1.8, -.55)],
@@ -67,6 +65,8 @@ def write_csv(path, header, rows):
 
 def save_grid(root, name, grid):
     """Preserve the occupancy grid in its original frame, reversing ROS row order."""
+    import yaml
+
     info = grid.info
     width, height = info.width, info.height
     q, p = info.origin.orientation, info.origin.position

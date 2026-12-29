@@ -28,6 +28,12 @@ The budget selects a goal. Nav2 plans the actual drive. Each run starts in a fre
 
 [3 cm map](docs/gazebo-3cm.svg) · [Run protocol and raw logs](experiments/gazebo/) · [10 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52521223461) · [3 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52522224902)
 
+## How much did the live map grow?
+
+On a separate Gazebo circuit, SLAM Toolbox marked **2,900 more cells** as known between two snapshots, a net gain of 7.25 m² including map expansion. The circuit used world odometry for steering and mapping. Three routes also recorded wheel angles alongside the world poses for offline drift checks.
+
+[Reproduce the drives](experiments/field_logs/) · [Inspect the changed cells](https://github.com/MTMT0111/slam-map-diff) · [Replay wheel odometry](https://github.com/MTMT0111/odom-drift-lab)
+
 ## How were the targets chosen?
 
 On this saved TurtleBot3 Burger map, 129 of 130 frontier cells touch obstacles. An [offline search](my_robot/viewpoints.py) finds a free cell with a clear line of sight to **17** of them.
@@ -108,7 +114,7 @@ done
 | --- | --- | --- |
 | ![Laser rays interrupted by pillars](screenshots/gazebo.png) | ![Map and local costmap in RViz](screenshots/slam_map.png) | ![Active navigation and localization, feedback reached](screenshots/navigation.png) |
 
-The archived RViz views show `reached` and two panel load errors. They capture a session. Repeated goal success rates and physical robot trials have yet to be measured.
+The archived RViz views show `reached` and two panel load errors. The repeated drives above ran in simulation. Physical robot performance remains untested.
 
 **A second coordinate check.** The [Burger model](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/humble/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf#L145-L151) starts its scan at zero. Taking the middle reading for “forward” would point behind the robot. The [steering policy](my_robot/scan_policy.py) now computes each beam's angle and wraps it around zero. [Tests](test/test_scan_policy.py) put the same obstacle into scans starting at 0° and −180° and check for the same turn.
 
@@ -127,6 +133,6 @@ For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-**Next experiment** · Compare newly observed cells during online mapping with the geometric estimates.
+**Next experiment** · Save grids just before and after each planned viewpoint to check which predicted frontier cells become known.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)

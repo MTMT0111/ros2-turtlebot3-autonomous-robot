@@ -32,6 +32,12 @@
 
 [3 厘米轨迹](docs/gazebo-3cm.svg) · [两组原始记录与复现方法](experiments/gazebo/) · [10 厘米运行](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52521223461) · [3 厘米运行](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52522224902)
 
+## 在线建图时，已知区域增加了多少？
+
+在单独的 Gazebo 环线实验中，小车控制器和 SLAM Toolbox 都使用仿真世界里程计。两张地图快照之间，已知格从 5,762 个增至 8,662 个，净增 **7.25 平方米**，其中包括地图向外扩展的部分。这个数覆盖一整段行程，无法单独归因于某个观测点。包括环线在内的三条路线都记录了车轮转角和世界位姿，可离线复算轮式里程计漂移。
+
+[采集脚本与复现步骤](experiments/field_logs/) · [逐格查看变化](https://github.com/MTMT0111/slam-map-diff) · [复算轮式里程计](https://github.com/MTMT0111/odom-drift-lab)
+
 ## 为什么地图上的未知区域消失了？
 
 在 Gazebo 柱阵场景里，我用 Cartographer 建图，保存地图后交给 Nav2 做定位和导航。复查结果时，地图图像里围墙外侧明明留着大片灰色，按原来的 YAML 读回去，未知格却是 **0**。
@@ -73,7 +79,7 @@ python3 -m my_robot.view_report --range 0.20
 
 第一组的最佳位置是 (79, 18)，网格路径长 86 步，共 4.30 米。缩短观察距离之后，有 53 个边界格找不到符合净空要求的观察点。[输出](my_robot/view_report.py)把这类情况与有观察点但路径不通分开记录。[测试](test/test_viewpoints.py)覆盖窄通道、遮挡和无可用观察点等情形。
 
-这条路径来自静态地图计算。当前 ROS 节点只报告计数。Nav2 是否接受目标、机器人能否到达，以及一次扫描实际揭示多少未知格，仍需在仿真中分别验证。
+这条路径来自静态地图计算。上面的 Nav2 实验已验证三个目标的到达情况。下一步是在每个观测点前后分别保存地图，核对预计可见的边界格中有多少实际变成了已知格。
 
 ## 多走两米，能多看到多少格？
 

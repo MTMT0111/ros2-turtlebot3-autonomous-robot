@@ -30,12 +30,14 @@ jobs:
           python3 -m unittest discover -s test -p 'test_local_frames.py' -v
           python3 -m unittest discover -s test -p 'test_localization.py' -v
           python3 -m unittest discover -s test -p 'test_captures.py' -v
+          python3 -m unittest discover -s test -p 'test_field_logs.py' -v
           python3 -m experiments.gazebo.comparison experiments/gazebo/captures /tmp/endpoint-errors.svg
           diff -u docs/endpoint-errors.svg /tmp/endpoint-errors.svg
           python3 -m experiments.gazebo.localization experiments/gazebo/captures/amcl-offset/1 --svg /tmp/amcl-offset.svg
           diff -u docs/amcl-offset.svg /tmp/amcl-offset.svg
           bash -n experiments/gazebo/run.sh
-          python3 -m compileall -q experiments/gazebo
+          bash -n experiments/field_logs/run.sh
+          python3 -m compileall -q experiments/gazebo experiments/field_logs
           python3 -m my_robot.map_report --svg /tmp/frontiers.svg
           diff -u docs/frontiers.svg /tmp/frontiers.svg
           python3 -m my_robot.view_report --svg /tmp/viewpoint.svg
@@ -86,3 +88,15 @@ jobs:
           source /opt/ros/humble/setup.bash
           source install/setup.bash
           python3 test/ros_map_smoke.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: MTMT0111/odom-drift-lab
+          ref: 71348dfc8b47cc88822f71df2fdba5656d801e06
+          path: drift
+          persist-credentials: false
+      - name: Rebuild all 12,309 odometry samples from the original ROS streams
+        run: |
+          python3 -m experiments.field_logs.rebuild /tmp/paired
+          for route in calibration evaluation validation; do
+            diff -q "/tmp/paired/$route.csv" "drift/examples/$route.csv"
+          done

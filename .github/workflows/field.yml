@@ -8,11 +8,6 @@ on:
         required: true
         default: all
         options: [all, validation]
-  push:
-    branches: [experiment/wheel-map-capture]
-    paths:
-      - 'experiments/field_logs/**'
-      - '.github/workflows/field.yml'
 
 permissions:
   contents: read
@@ -41,7 +36,7 @@ jobs:
             ros-humble-robot-state-publisher ros-humble-slam-toolbox
       - name: Drive the selected routes in fresh simulations
         env:
-          ROUTES: ${{ inputs.routes || 'validation' }}
+          ROUTES: ${{ inputs.routes }}
         run: |
           source /opt/ros/humble/setup.bash
           bash experiments/field_logs/run.sh "$PWD/trials" "$ROUTES"
