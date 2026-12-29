@@ -38,6 +38,11 @@
 
 [采集脚本与复现步骤](experiments/field_logs/) · [逐格查看变化](https://github.com/MTMT0111/slam-map-diff) · [复算轮式里程计](https://github.com/MTMT0111/odom-drift-lab)
 
+## 如何复用传感器记录和地图？
+
+- [轮速与陀螺仪融合](https://github.com/MTMT0111/robot-sensor-fusion/blob/main/README.zh-CN.md)使用[另一次采集](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52580789175)的 12,325 对轮角与位姿。环线回放人为去掉第 10 至 20 秒的角速度后，滤波的位置均方根误差从 8.04 厘米增至 1.46 米。
+- [多车任务分配](https://github.com/MTMT0111/multi-robot-task-allocation/blob/main/README.zh-CN.md)用同一张保存地图安排三台车完成七项合成任务。最晚返场时间从 98 秒降至 68 秒，车队多走了 2.4 米。模型未检查车间碰撞。
+
 ## 为什么地图上的未知区域消失了？
 
 在 Gazebo 柱阵场景里，我用 Cartographer 建图，保存地图后交给 Nav2 做定位和导航。复查结果时，地图图像里围墙外侧明明留着大片灰色，按原来的 YAML 读回去，未知格却是 **0**。

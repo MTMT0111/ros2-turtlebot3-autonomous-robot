@@ -18,6 +18,10 @@ python -m experiments.field_logs.rebuild replay
 
 This reconstructs all three synchronized CSVs without ROS. [CI](../../.github/workflows/ros.yml) compares each file byte for byte with the Odom Drift Lab examples. The two original map snapshots are [here](https://github.com/MTMT0111/slam-map-diff/tree/108f38b547dc51c1db90a0b7d24851eadcba9958/examples/online).
 
+## Wheel and gyro replay
+
+A [new capture](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52580789175) at [d37fc5a](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/tree/d37fc5a3b59b7a147f62935e63839708d4092139/experiments/field_logs) collected 12,325 wheel and world pose pairs and 49,491 raw IMU rows. Of these, 49,288 gyro measurements fall inside the 12,322 wheel intervals. [Robot Sensor Fusion](https://github.com/MTMT0111/robot-sensor-fusion) keeps the CSVs and compares wheel turns, gyro integration and an extended Kalman filter. Use the new wheel samples with their own IMU stream. The earlier runs have different clocks.
+
 ## Repeat the drives
 
 New runs also save the raw simulated IMU z-axis angular velocity in `imu.csv` alongside the wheel logs. The two columns are ROS time in nanoseconds and angular velocity in rad/s. The recorder reports gaps, keeps the original stamps and leaves integration to the replay tool. The original three archived drives above predate gyro capture.

@@ -34,6 +34,11 @@ On a separate Gazebo circuit, SLAM Toolbox marked **2,900 more cells** as known 
 
 [Reproduce the drives](experiments/field_logs/) · [Inspect the changed cells](https://github.com/MTMT0111/slam-map-diff) · [Replay wheel odometry](https://github.com/MTMT0111/odom-drift-lab)
 
+## Two ways to reuse the logs and map
+
+- [Robot Sensor Fusion](https://github.com/MTMT0111/robot-sensor-fusion) uses a [separate capture](experiments/field_logs/#wheel-and-gyro-replay). On that circuit, losing gyro data for ten seconds in replay increased the filter's XY RMSE from 8.04 cm to 1.46 m.
+- [Multi-robot task allocation](https://github.com/MTMT0111/multi-robot-task-allocation) turns the original trinary map into a service grid. In a synthetic three-robot schedule, returning to base took 68 seconds for the last robot versus 98 seconds under nearest-first assignment. This is a planning comparison with no inter-robot collision model.
+
 ## How were the targets chosen?
 
 On this saved TurtleBot3 Burger map, 129 of 130 frontier cells touch obstacles. An [offline search](my_robot/viewpoints.py) finds a free cell with a clear line of sight to **17** of them.
