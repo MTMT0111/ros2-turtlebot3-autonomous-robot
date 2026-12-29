@@ -1,6 +1,13 @@
 name: Wheel angles and online maps
 on:
   workflow_dispatch:
+    inputs:
+      routes:
+        description: 'Choose a full capture or the validation route only'
+        type: choice
+        required: true
+        default: all
+        options: [all, validation]
   push:
     branches: [experiment/wheel-map-capture]
     paths:
@@ -32,10 +39,12 @@ jobs:
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
             ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo ros-humble-rmw-cyclonedds-cpp \
             ros-humble-robot-state-publisher ros-humble-slam-toolbox
-      - name: Drive two fresh simulations and map the circuit
+      - name: Drive the selected routes in fresh simulations
+        env:
+          ROUTES: ${{ inputs.routes || 'validation' }}
         run: |
           source /opt/ros/humble/setup.bash
-          bash experiments/field_logs/run.sh "$PWD/trials"
+          bash experiments/field_logs/run.sh "$PWD/trials" "$ROUTES"
       - name: Save logs and maps
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

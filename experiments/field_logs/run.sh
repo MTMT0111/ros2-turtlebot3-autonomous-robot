@@ -17,7 +17,12 @@ export PYTHONUNBUFFERED=1
 dpkg-query -W 'ros-humble-*' 'gazebo*' > "$out/packages.tsv"
 printf '%s\n' "${GITHUB_SHA:-local}" > "$out/source.txt"
 i=0
-for route in calibration evaluation; do
+case "${2:-all}" in
+  all) routes=(calibration evaluation validation) ;;
+  validation) routes=(validation) ;;
+  *) echo 'Choose all or validation' >&2; exit 2 ;;
+esac
+for route in "${routes[@]}"; do
   i=$((i+1))
   export ROS_DOMAIN_ID=$((73+i))
   export GAZEBO_MASTER_URI="http://127.0.0.1:$((11453+i))"

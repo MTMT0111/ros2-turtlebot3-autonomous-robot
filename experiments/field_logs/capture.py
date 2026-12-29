@@ -148,7 +148,7 @@ def run(folder, route):
 
 
 if __name__ == '__main__':
-    if os.getenv('ROS_LOCALHOST_ONLY') != '1' or os.getenv('ROS_DOMAIN_ID') not in ('74', '75'):
+    if os.getenv('ROS_LOCALHOST_ONLY') != '1' or os.getenv('ROS_DOMAIN_ID') not in ('74', '75', '76'):
         raise SystemExit('Use the simulation-only runner')
     rclpy.init(args=[])
     try:
