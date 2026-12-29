@@ -34,7 +34,7 @@ jobs:
         run: |
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo \
+            ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo ros-humble-rmw-cyclonedds-cpp \
             ros-humble-robot-state-publisher ros-humble-navigation2 ros-humble-nav2-bringup
       - name: Run each goal in a fresh simulator
         run: |

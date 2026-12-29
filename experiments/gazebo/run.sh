@@ -10,6 +10,9 @@ source /usr/share/gazebo/setup.sh
 export GAZEBO_MODEL_PATH="$(ros2 pkg prefix --share turtlebot3_gazebo)/models:${GAZEBO_MODEL_PATH:-}"
 export GAZEBO_MODEL_DATABASE_URI=""
 export TURTLEBOT3_MODEL=burger ROS_LOCALHOST_ONLY=1
+# Use one local DDS implementation for the simulator, lifecycle services and action client.
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ALSOFT_DRIVERS=null
 export PYTHONPATH="$PWD:$bench:${PYTHONPATH:-}"
 export PYTHONUNBUFFERED=1
 dpkg-query -W 'ros-humble-*' 'gazebo*' > "$out/packages.tsv"
