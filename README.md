@@ -26,6 +26,27 @@ The disk must fit entirely inside known free space. A four-neighbor breadth-firs
 
 The [JSON report](my_robot/view_report.py) distinguishes blocked views from views in disconnected areas. An empty result has `best: null`. The [ROS test](test/ros_map_smoke.py) compares the offline result against the same search on Nav2's published grid. This checks map loading and geometry. The tool sends no motion commands and makes no prediction about actual scan returns.
 
+## What if travel is limited?
+
+With a **2.30 m** limit, the best view still covers **14 cells**. Getting the last three takes another 2.00 m of grid travel. The search computes the following choices in one pass at 60 cm viewing range.
+
+| Travel limit | Shortest path to best view | Cell | Frontiers in view |
+| ---: | ---: | --- | ---: |
+| 0 m | 0 m | (25, 50) | 1 |
+| 2.00 m | 1.25 m | (32, 32) | 9 |
+| 2.30 m | 2.30 m | (32, 89) | 14 |
+| 4.30 m | 4.30 m | (79, 18) | 17 |
+
+```bash
+python3 -m my_robot.view_report --max-path 2.00 --goals candidates.jsonl --svg limited.svg
+# Optional, with nav2-run-bench cloned next to this repository
+python3 ../nav2-run-bench/nav_bench.py candidates.jsonl
+```
+
+`tradeoffs` lists every increase in best coverage over all distances. The limit applies to the selected path and exported goals. A relative tolerance of 1e-7 accounts for ROS map resolution rounding. Counts for all reachable cells remain unchanged.
+
+The export converts cell centers to metres using the YAML origin and yaw. It contains nine **unexecuted** goal templates at 2 m, including the starting cell. [Nav2 Run Bench](https://github.com/MTMT0111/nav2-run-bench) should mark all nine incomplete. Keep these template rows separate from measured trials. Capture new goal IDs, timestamps, acceptance and results from an actual client for evaluation.
+
 ## Why did the original map show zero frontiers?
 
 I used a TurtleBot3 Burger in a nine-pillar Gazebo world to study how laser readings become a map and what changes when Nav2 reloads it.

@@ -22,6 +22,12 @@ def summarize(grid: Grid, plan: Plan) -> dict:
         'disconnected_only': [xy(i) for i in sorted(plan.disconnected)],
         'reachable_centers': len(plan.reachable),
         'candidate_centers': len(plan.visible),
+        'budget_m': plan.budget_m,
+        'tradeoffs': [
+            {'cell': xy(i), 'path_m': steps * grid.resolution,
+             'visible_count': len(plan.visible[i])}
+            for steps, i in plan.tradeoffs
+        ],
         'best': None,
     }
     if plan.path:
@@ -91,9 +97,11 @@ def render_view(grid: Grid, plan: Plan, radius: float, reach: float) -> str:
         svg.append(f'<rect x="{x}" y="580" width="16" height="16" '
                    f'fill="{color}" stroke="#8ca3af"/>')
         label(x + 24, 595, name, 19)
-    label(619, 62, 'OFFLINE   /   ONE VIEWPOINT', 18, 700, teal)
+    title = ('ONE VIEWPOINT' if plan.budget_m is None else f'PATH LIMIT {plan.budget_m:g} m')
+    label(619, 62, f'OFFLINE   /   {title}', 18, 700, teal)
     label(619, 132, f'{len(seen):,} of {stats["frontiers"]:,}', 49, 700)
-    label(619, 173, 'frontier cells in view' if best else 'no reachable viewpoint', 24)
+    missing = 'no view within budget' if plan.tradeoffs else 'no reachable viewpoint'
+    label(619, 173, 'frontier cells in view' if best else missing, 24)
     svg.append('<path d="M619 211h420 M619 410h420" stroke="#bfd0d9" stroke-width="2"/>')
     rows = [('Reachable centers', len(plan.reachable)),
             ('Centers with a view', len(plan.visible)),
@@ -109,6 +117,22 @@ def render_view(grid: Grid, plan: Plan, radius: float, reach: float) -> str:
     return '\n'.join(svg) + '\n'
 
 
+def goal_templates(grid: Grid, plan: Plan, map_id: str) -> str:
+    """Serialize all non-dominated alternatives as unexecuted input to nav2-run-bench."""
+    if not plan.path:
+        raise ValueError('No viewpoint qualifies for export')
+    lines = []
+    for steps, i in plan.tradeoffs:
+        if steps >= len(plan.path):
+            break
+        lines.append(json.dumps({
+            'run_id': 'plan-only', 'goal_id': f'view-{i}', 'event': 'goal', 't_ns': 0,
+            'frame': 'map', 'map_id': map_id, 'start': grid.map_xy(plan.path[0]),
+            'target': grid.map_xy(i),
+        }, allow_nan=False))
+    return '\n'.join(lines) + '\n'
+
+
 def main():
     """Print the grid plan in JSON and optionally save an SVG."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -118,10 +142,20 @@ def main():
     parser.add_argument('--range', dest='reach', type=float, default=0.60,
                         help='Maximum viewing distance in meters')
     parser.add_argument('--svg', type=Path, help='New SVG path for the selected route')
+    parser.add_argument('--max-path', type=float, help='Maximum grid travel in metres')
+    parser.add_argument('--goals', type=Path, help='New JSONL file of plan-only goal templates')
     args = parser.parse_args()
     try:
         grid = load_map(args.map)
-        plan = plan_views(grid, tuple(args.start), args.radius, args.reach)
+        plan = plan_views(grid, tuple(args.start), args.radius, args.reach, args.max_path)
+        if args.goals and args.svg and args.goals.resolve() == args.svg.resolve():
+            raise ValueError('Use different goal and SVG filenames')
+        if any(path and path.exists() for path in (args.goals, args.svg)):
+            raise ValueError('Output already exists. Choose new filenames')
+        if args.goals:
+            goals = goal_templates(grid, plan, args.map.stem)
+            with args.goals.open('x', encoding='utf-8', newline='\n') as output:
+                output.write(goals)
         if args.svg:
             with args.svg.open('x', encoding='utf-8', newline='\n') as output:
                 output.write(render_view(grid, plan, args.radius, args.reach))

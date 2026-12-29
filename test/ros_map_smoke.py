@@ -67,6 +67,9 @@ def check_map(path, expected):
         assert plan == plan_views(grid, (25, 50), 0.15, 0.60), 'ROS and file plans differ'
         if expected[2]:
             assert len(plan.visible[plan.path[-1]]) == 17 and len(plan.path) == 87
+            limited = plan_views(received, (25, 50), 0.15, 0.60, 2.30)
+            assert limited == plan_views(grid, (25, 50), 0.15, 0.60, 2.30)
+            assert len(limited.visible[limited.path[-1]]) == 14 and len(limited.path) == 47
         else:
             assert not plan.path
         print(f'{path.name} reachable viewpoints={len(plan.visible)}, path cells={len(plan.path)}')

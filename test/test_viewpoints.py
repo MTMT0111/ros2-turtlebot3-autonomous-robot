@@ -1,5 +1,7 @@
 """Check clearance, visibility and viewpoint selection independently of ROS."""
 
+import json
+from math import pi
 from pathlib import Path
 from struct import pack, unpack
 import unittest
@@ -7,7 +9,7 @@ from xml.etree import ElementTree
 
 from my_robot.frontiers import FREE, frontier_cells, neighbors, OCCUPIED, UNKNOWN
 from my_robot.map_report import Grid, load_map
-from my_robot.view_report import render_view, summarize
+from my_robot.view_report import goal_templates, render_view, summarize
 from my_robot.viewpoints import clear_centers, line_of_sight, plan_views
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +17,34 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TestGeometry(unittest.TestCase):
     """Use maps whose connectivity and blocked rays can be checked by hand."""
+
+    def test_origin_and_rotation_for_goal_templates(self):
+        """A nonzero yaw rotates cell centers before translation."""
+        grid = Grid(3, 1, 0.2, [FREE, FREE, UNKNOWN], (2.0, -1.0, pi / 2))
+        plan = plan_views(grid, (0, 0), 0, 0.2)
+        row = json.loads(goal_templates(grid, plan, 'rotated'))
+        self.assertEqual(row['event'], 'goal')
+        self.assertEqual(row['frame'], 'map')
+        self.assertAlmostEqual(row['target'][0], 1.9)
+        self.assertAlmostEqual(row['target'][1], -0.7)
+        self.assertAlmostEqual(row['start'][1], -0.9)
+        grid.origin = None
+        with self.assertRaisesRegex(ValueError, 'origin'):
+            goal_templates(grid, plan, 'missing')
+
+    def test_budget_exhaustion_does_not_mean_disconnected(self):
+        """A nearby view can be outside the travel allowance."""
+        grid = Grid(3, 1, 1, [FREE, FREE, UNKNOWN])
+        plan = plan_views(grid, (0, 0), 0, 1, 0)
+        self.assertEqual(plan.tradeoffs, [(1, 1)])
+        self.assertEqual(plan.path, [])
+        self.assertFalse(plan.disconnected)
+        self.assertIn('no view within budget', render_view(grid, plan, 0, 1))
+        with self.assertRaisesRegex(ValueError, 'qualifies'):
+            goal_templates(grid, plan, 'no-view')
+        for invalid in (-1, float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                plan_views(grid, (0, 0), 0, 1, invalid)
 
     def test_disk_tangency_and_outer_boundary(self):
         """Obstacle faces and map edges are half a cell from adjacent centers."""
@@ -75,6 +105,33 @@ class TestGeometry(unittest.TestCase):
 
 class TestSavedViews(unittest.TestCase):
     """Regress the supplied map, including the ROS float32 resolution."""
+
+    def test_budget_breakpoints_and_plan_only_export(self):
+        """Every retained option improves on all shorter paths, including zero travel."""
+        grid = load_map(ROOT / 'maps/my_map_trinary.yaml')
+        plan = plan_views(grid, (25, 50), 0.15, 0.60, 2.0)
+        self.assertEqual(len(plan.tradeoffs), 15)
+        self.assertEqual(len(plan.path), 26)
+        self.assertEqual(len(plan.visible[plan.path[-1]]), 9)
+        previous = (-1, 0)
+        for steps, i in plan.tradeoffs:
+            self.assertGreater(steps, previous[0])
+            self.assertGreater(len(plan.visible[i]), previous[1])
+            previous = (steps, len(plan.visible[i]))
+        rows = [json.loads(s) for s in goal_templates(grid, plan, 'pillars').splitlines()]
+        self.assertEqual(len({row['goal_id'] for row in rows}), 9)
+        self.assertTrue(all(row['event'] == 'goal' and 'status' not in row for row in rows))
+        self.assertAlmostEqual(rows[-1]['target'][0], 0.355)
+        self.assertAlmostEqual(rows[-1]['target'][1], -0.905)
+
+    def test_budget_boundary_respects_map_server_precision(self):
+        """46 cells at 5 cm qualify for 2.30 m on both file and message resolutions."""
+        grid = load_map(ROOT / 'maps/my_map_trinary.yaml')
+        for resolution in (0.05, unpack('f', pack('f', 0.05))[0]):
+            grid.resolution = resolution
+            for budget, count in [(0, 1), (2.299, 13), (2.3, 14), (4.3, 17)]:
+                plan = plan_views(grid, (25, 50), 0.15, 0.60, budget)
+                self.assertEqual(len(plan.visible[plan.path[-1]]), count)
 
     def test_best_view_and_path(self):
         """All route cells must be reachable and the path must use shared edges."""

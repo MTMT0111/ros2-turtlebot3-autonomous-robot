@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 from itertools import groupby
-from math import isfinite
+from math import cos, isfinite, sin
 from pathlib import Path
 
 from my_robot.frontiers import component_sizes, FREE, frontier_cells, neighbors, OCCUPIED, UNKNOWN
@@ -18,6 +18,16 @@ class Grid:
     height: int
     resolution: float
     data: list[int]
+    origin: tuple[float, float, float] | None = None
+
+    def map_xy(self, index: int) -> list[float]:
+        """Rotate the center of a cell about the map origin, then translate to metres."""
+        if self.origin is None:
+            raise ValueError('Goal export needs a map origin [x, y, yaw]')
+        ox, oy, yaw = self.origin
+        v, u = divmod(index, self.width)
+        x, y = (u + 0.5) * self.resolution, (v + 0.5) * self.resolution
+        return [ox + x * cos(yaw) - y * sin(yaw), oy + x * sin(yaw) + y * cos(yaw)]
 
 
 def load_map(path: Path) -> Grid:
@@ -61,7 +71,16 @@ def load_map(path: Path) -> Grid:
     # PGM rows run top to bottom, while OccupancyGrid rows run bottom to top.
     data = [classify(pixel) for y in reversed(range(height))
             for pixel in pixels[y * width:(y + 1) * width]]
-    return Grid(width, height, resolution, data)
+    origin = None
+    if 'origin' in fields:
+        raw = fields['origin']
+        if not raw.startswith('[') or not raw.endswith(']'):
+            raise ValueError('Expected origin [x, y, yaw]')
+        ox, oy, yaw = (float(item) for item in raw[1:-1].split(','))
+        if not all(map(isfinite, (ox, oy, yaw))):
+            raise ValueError('Map origin must be finite')
+        origin = (ox, oy, yaw)
+    return Grid(width, height, resolution, data, origin)
 
 
 @dataclass

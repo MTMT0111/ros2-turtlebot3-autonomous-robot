@@ -17,6 +17,9 @@ class Plan:
     blocked: set[int]
     disconnected: set[int]
     path: list[int]
+    # (shortest path length in steps, center index) for each improvement in coverage.
+    tradeoffs: list[tuple[int, int]]
+    budget_m: float | None
 
 
 def clear_centers(grid: Grid, radius: float) -> set[int]:
@@ -68,10 +71,13 @@ def line_of_sight(grid: Grid, source: int, target: int) -> bool:
     return True
 
 
-def plan_views(grid: Grid, start: tuple[int, int], radius: float, reach: float) -> Plan:
+def plan_views(grid: Grid, start: tuple[int, int], radius: float, reach: float,
+               budget_m: float | None = None) -> Plan:
     """Score reachable viewpoints by visible frontier count, then travel and index."""
     w, h = grid.width, grid.height
     cells = frontier_cells(grid.data, w, h)
+    if budget_m is not None and (not isfinite(budget_m) or budget_m < 0):
+        raise ValueError('Path budget must be finite and non-negative')
     x, y = start
     if type(x) is not int or type(y) is not int:
         raise ValueError('Expected two integer cell coordinates')
@@ -117,11 +123,22 @@ def plan_views(grid: Grid, start: tuple[int, int], radius: float, reach: float) 
         elif not accessible:
             disconnected.add(cell)
 
+    # One BFS suffices for all path budgets. Keep only strict coverage improvements.
+    tradeoffs = []
+    best_count = 0
+    for j in sorted(visible, key=lambda k: (steps[k], -len(visible[k]), k)):
+        if len(visible[j]) > best_count:
+            tradeoffs.append((steps[j], j))
+            best_count = len(visible[j])
+
     path = []
-    if visible:
-        i = min(visible, key=lambda j: (-len(visible[j]), steps[j], j))
+    for distance, i in reversed(tradeoffs):
+        # Match the float32 resolution tolerance used in the range and radius tests.
+        if budget_m is not None and distance * grid.resolution > budget_m * (1 + 1e-7):
+            continue
         while i is not None:
             path.append(i)
             i = parent[i]
         path.reverse()
-    return Plan(set(parent), visible, blocked, disconnected, path)
+        break
+    return Plan(set(parent), visible, blocked, disconnected, path, tradeoffs, budget_m)

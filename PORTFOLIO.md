@@ -43,6 +43,18 @@ python3 -m my_robot.view_report --range 0.20
 
 这条路径来自静态地图计算。当前 ROS 节点只报告计数。Nav2 是否接受目标、机器人能否到达，以及一次扫描实际揭示多少未知格，仍需在仿真中分别验证。
 
+## 多走两米，能多看到多少格？
+
+固定观察距离为 0.60 米。从起点能看见 1 格，走 1.25 米能看到 9 格。走到 (32, 89) 需要 2.30 米，可以看到 14 格。把路程增加到 4.30 米，最多再多看 3 格。每个数字对应一个观察点，沿途看到的格子没有累加。
+
+```bash
+python3 -m my_robot.view_report --max-path 2.00 --goals candidates.jsonl --svg limited.svg
+```
+
+程序先计算每个位置的最短路程，只保留比所有更短路径看得更多的选项。相同路程和覆盖量只留一个。报告中的 `tradeoffs` 列出完整的 15 个选项，导出文件只保留满足预算的 9 个。
+
+目标坐标按地图原点和偏航角转换到米。把这个文件交给 [Nav2 Run Bench](https://github.com/MTMT0111/nav2-run-bench)，九个候选目标都应标为记录不全，因为没有任何执行事件。真实试验应另行记录每次调度的时间、编号、回执和结果。
+
 ## 用同一障碍物检查激光方向
 
 [旧实现](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/blob/6e729fb194ba94b290b07da826d61750c781e6c8/my_robot/avoid_obstacle.py)取扫描数组中点。[Burger 仿真模型](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/blob/humble/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf#L145-L151)从 0 弧度开始扫描，中点接近正后方。现在按 [LaserScan 定义](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/LaserScan.msg)计算每束光的角度，并把跨过 0° 的前方扇区连起来。
