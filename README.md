@@ -1,8 +1,18 @@
-# TurtleBot3 · Does arriving preserve the view?
+# TurtleBot3 · How close is a successful Nav2 arrival?
 
 [![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
 
-**Nav2 reported success for all 12 trips.** At the farthest target in the first batch, the TurtleBot3 Burger was 9.19 cm away when the action finished in Gazebo. Its endpoint cell had a line of sight to just **12 of the 17** planned frontier cells. Tightening the XY tolerance from 10 to 3 cm brought it into the intended cell, adding 2.3 s of simulation time.
+**Nav2 reported success on all 18 drives.** In 8 of the 12 drives using AMCL, the world-referenced position at action return was more than 3 cm from the target. The six fixed-alignment controls all finished within 3 cm.
+
+![World distance and estimated distance at action return, with two runs per goal. Zero, three and five runs beyond 3 cm across three localization conditions.](docs/endpoint-errors.svg)
+
+The same TurtleBot3 Burger visited three targets twice per condition at a 3 cm XY tolerance. At the farthest goal in one run, the AMCL-based estimate was **2.83 cm** from the goal. The Gazebo reference was **6.49 cm** away. The two positions were **8.99 cm** apart. The initial estimate, endpoint distance and action status answer different questions.
+
+[All 18 drives and replay commands](experiments/gazebo/captures/) · [Error over time](docs/amcl-offset.svg) · [AMCL client](experiments/gazebo/trial.py)
+
+## Does arriving preserve the view?
+
+In a separate fixed-alignment experiment, Nav2 reported success for all 12 trips. At the farthest target in the first batch, the TurtleBot3 Burger was 9.19 cm away when the action finished in Gazebo. Its endpoint cell had a line of sight to just **12 of the 17** planned frontier cells. Tightening the XY tolerance from 10 to 3 cm brought it into the intended cell, adding 2.3 s of simulation time.
 
 ![Gazebo odometry on the nine-pillar map at 10 cm XY tolerance. Rings locate the three goals and dots mark the observed endpoints.](docs/gazebo.svg)
 
@@ -115,6 +125,6 @@ For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-**Next experiment** · Repeat each target with AMCL, record localization drift and compare newly observed map cells with the geometric estimates.
+**Next experiment** · Compare newly observed cells during online mapping with the geometric estimates.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)

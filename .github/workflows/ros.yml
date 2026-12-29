@@ -27,6 +27,11 @@ jobs:
           python3 -m unittest discover -s test -p 'test_viewpoints.py' -v
           python3 -m unittest discover -s test -p 'test_gazebo.py' -v
           python3 -m unittest discover -s test -p 'test_endpoint_views.py' -v
+          python3 -m unittest test.test_local_frames test.test_localization test.test_captures -v
+          python3 -m experiments.gazebo.comparison experiments/gazebo/captures /tmp/endpoint-errors.svg
+          diff -u docs/endpoint-errors.svg /tmp/endpoint-errors.svg
+          python3 -m experiments.gazebo.localization experiments/gazebo/captures/amcl-offset/1 --svg /tmp/amcl-offset.svg
+          diff -u docs/amcl-offset.svg /tmp/amcl-offset.svg
           bash -n experiments/gazebo/run.sh
           python3 -m compileall -q experiments/gazebo
           python3 -m my_robot.map_report --svg /tmp/frontiers.svg
@@ -50,6 +55,15 @@ jobs:
             python3 -m experiments.gazebo.visibility "/tmp/$capture.json" > "/tmp/$capture-views.json"
             diff -u "docs/$capture-views.json" "/tmp/$capture-views.json"
           done
+      - name: Check all localization runs against Nav2 action evidence
+        run: |
+          for trial in experiments/gazebo/captures/*/{1,2}; do
+            python3 bench/nav_bench.py "$trial/events.jsonl" --require-success > /tmp/checked.json
+            python3 -m experiments.gazebo.visibility /tmp/checked.json
+          done
+        shell: bash
+      - name: Compare the original fixed-alignment repeat cells
+        run: |
           for pair in repeat-10cm:gazebo repeat-3cm:gazebo-3cm; do
             capture=${pair%:*}
             baseline=${pair#*:}

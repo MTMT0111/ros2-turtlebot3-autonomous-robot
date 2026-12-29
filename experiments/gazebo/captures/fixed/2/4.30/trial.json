@@ -1,0 +1,42 @@
+{
+  "budget_m": 4.3,
+  "grid_path_m": 4.3,
+  "start": [
+    0.0050000000000001155,
+    -0.004999999999999449
+  ],
+  "target": [
+    2.705,
+    -1.6049999999999998
+  ],
+  "cell": [
+    79,
+    18
+  ],
+  "visible": 17,
+  "xy_tolerance_m": 0.03,
+  "localization": "fixed",
+  "goal_id": "11e9fb5e157147c78bf5b93a971fe57d",
+  "start_observed": [
+    0.005059806834472047,
+    -0.00500098610354438
+  ],
+  "start_counts": {
+    "odom": 141,
+    "scan": 23,
+    "amcl": 0
+  },
+  "status": "succeeded",
+  "duration_s": 23.0,
+  "end_counts": {
+    "odom": 818,
+    "scan": 139,
+    "amcl": 0
+  },
+  "feedback_messages": 2305,
+  "result_position": [
+    2.681052848053345,
+    -1.5940551965754697
+  ],
+  "odom_stamp_ns": 27812000000
+}

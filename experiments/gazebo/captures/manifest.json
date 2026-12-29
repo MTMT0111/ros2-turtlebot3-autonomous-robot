@@ -1,0 +1,123 @@
+{
+  "source_commit": "2827ff27c87e882bb3a02ecf5170ee2166687efa",
+  "workflow": "https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/",
+  "packages": {
+    "gazebo": "11.10.2+dfsg-1",
+    "ros-humble-dwb-core": "1.1.20-1jammy.20261110.115648",
+    "ros-humble-gazebo-plugins": "3.9.0-1jammy.20261110.103613",
+    "ros-humble-nav2-amcl": "1.1.20-1jammy.20261110.104605",
+    "ros-humble-nav2-controller": "1.1.20-1jammy.20261110.121111",
+    "ros-humble-rmw-cyclonedds-cpp": "1.3.6-1jammy.20261105.210505",
+    "ros-humble-turtlebot3-gazebo": "2.3.8-1jammy.20261110.114008"
+  },
+  "runs": [
+    {
+      "path": "fixed/1",
+      "actions_run": 52550214823,
+      "sha256": {
+        "1.25/localization.csv": "e4d98a2cf1a6981ad48370b5779521d011d8840f83853dc637e920bcedac1f38",
+        "1.25/trial.json": "dc902213359cfe6bd1a08eb1cb1d20b17040a5d130f5cdf6fec9ddbfcb37f1ae",
+        "2.30/localization.csv": "5fc182f370c43c61419094db3c36045ed99f026415b79f0d4bc8174e8cdbaf23",
+        "2.30/trial.json": "69496a0ba93b6cbaefd49e93fa5e44bf51d72a3a3012112f5aaf76e3d0120261",
+        "4.30/localization.csv": "2d55b322c6870d604ccdbb34b0aba619d6ef61cc31289c8f997c9fcf86fd4099",
+        "4.30/trial.json": "706fa477d8dc15ad860242c6e57a397aa10ddea70a324d3129ae85ee89011dc9",
+        "events.jsonl": "17804013d15c0e20615f22ac608da39ae689efc947227f169a052654589d8738"
+      },
+      "progress_failures": [
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "path": "fixed/2",
+      "actions_run": 52551698333,
+      "sha256": {
+        "1.25/localization.csv": "42f161bdb78fccf49ed52dd5021e49e67d5c39f7cab3befcf4f12b5f00b9aa82",
+        "1.25/trial.json": "da6415961727642afb03363b2c9e177f1d6f6be178f333ea3d39f0242f5bad30",
+        "2.30/localization.csv": "6c8196b798351e48e7300c28887c8f2cc2df1c7212975717f34b567adf59310a",
+        "2.30/trial.json": "254196c2e1c4ef8d4e024537c50d1930905e5b1cc2af9a8b7ae92b339085dc4d",
+        "4.30/localization.csv": "5ad11a0f8657cfa33ace9aca60fe44ecea7f0c86b576da6b0d94b1b9366a268e",
+        "4.30/trial.json": "ff9fe2406ac3786cbc356316b8450e1581a12eed425ad3940fc946361411e8d9",
+        "events.jsonl": "b63a726afb8390dc409d07af2728d4b78eec50ffc2f7f37e3956725f24433360"
+      },
+      "progress_failures": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "path": "amcl/1",
+      "actions_run": 52550167390,
+      "sha256": {
+        "1.25/localization.csv": "1f42b56ae3098903cf35ad9f370391232697a9d58f0a6949c06b62ec7a3fe295",
+        "1.25/trial.json": "72fb18256e99f4b24f951f91808e781c438f1120d2f5ec9128b93a98d75f18e4",
+        "2.30/localization.csv": "3d6555f051876169e9d03f4cd26f5d643b0d6fdd45bd019cde4394ca90992ca2",
+        "2.30/trial.json": "8ee3d23548fb4b562fed4775e6c893f831edce7a05831cd31b3f4af57c839819",
+        "4.30/localization.csv": "6d2a47cb00939585f87585ebfe2852e92aff1b1e0afdee087c4b6ef9d6523b97",
+        "4.30/trial.json": "d4c022dd351f489740913644866e2910b45d34f5762adf926a27b841dad0bf8b",
+        "events.jsonl": "dd161d5676be6e0cca5c52ec6414b2c63c09bea7c5dbc5320a5c683464d5636b"
+      },
+      "progress_failures": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "amcl/2",
+      "actions_run": 52551705744,
+      "sha256": {
+        "1.25/localization.csv": "49a1c0a0d3d1247fc07e78ee67f4ad04fea891d3b89d3484c7ebc21c01cfe999",
+        "1.25/trial.json": "70d3a64dcbef7681cca0cbf001f9d3e8c1bd79de7e0dc8c7924f8fb1c22522ba",
+        "2.30/localization.csv": "7f99834faff298432559b2188a05a0be47337632c8e599772fbe00fa561d020c",
+        "2.30/trial.json": "39f74e80c478cb2f77448c4027a06444cb4fb7ca65bd455c62ccb3f70dc80ad9",
+        "4.30/localization.csv": "b202b8010018ac3e804a321409cd2891dabd90920be308eb32945333f61fca84",
+        "4.30/trial.json": "83eaafdd132bdb51f6d74e101d8c61611063f7e45311ed390ae85bafcd6d823d",
+        "events.jsonl": "8396ecd155407d50cefd7e40848f91b87b3df80db8d23745988d0cf2b1854357"
+      },
+      "progress_failures": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "amcl-offset/1",
+      "actions_run": 52550208158,
+      "sha256": {
+        "1.25/localization.csv": "415596fd1cf7dac3ad802568e4ffb2343042b1ec5b8eeff546f20de668df80fd",
+        "1.25/trial.json": "734f802759f33173b6bfe8894b6deec5b973b554b95e268ecf94530a7d5fca87",
+        "2.30/localization.csv": "c5d8402f52db4fcc5d4599944d6e02f333e1582f50477fe6c6844e69d411302e",
+        "2.30/trial.json": "2d0d20d64d31e830133ecff90be99bdcff74b9e40f19b0c8b9338e590eadb072",
+        "4.30/localization.csv": "4fe9a481448407bf30d70bbb120287b4011aa74d69f419710d8c84ddf3f981e6",
+        "4.30/trial.json": "cedc542de7eabd309eb00e1118f9d61f32231a43ea7e3d5750a61fe9f151a3ba",
+        "events.jsonl": "914f15a7c860a11feca92a10a206a3ad3ef2fa565baaa4dc6f4f9bc9790adff3"
+      },
+      "progress_failures": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "path": "amcl-offset/2",
+      "actions_run": 52551712457,
+      "sha256": {
+        "1.25/localization.csv": "41f6e2d44ffa92bfaf4c2e5172303dd4c82e9848dd94b764d826d56da7dea938",
+        "1.25/trial.json": "4ce2fcd2da39b62b2105c49d89a54d4c4681050d5f77474c933360c5a03707d9",
+        "2.30/localization.csv": "df941e51fd378904b85e2ccb6d6afb4029a814cc771d71d16c86c5796356378b",
+        "2.30/trial.json": "525119a63e680c60c49f05c61b980b8cb835f131d60594aa8860436dd398da15",
+        "4.30/localization.csv": "6c28f1cb680d91a40fa1e7c9aa25e44a4a311add8422e1e05805b1c5a0af77ec",
+        "4.30/trial.json": "6a4c69e63f959a06317821e6fc4ff0c1777c7dde28f2a69b678d388c43d3423d",
+        "events.jsonl": "25eaf3d801fe37d13c56ba34bca3ef60b77ee694216bc5a000355e6d8a22ed62"
+      },
+      "progress_failures": [
+        1,
+        0,
+        1
+      ]
+    }
+  ]
+}

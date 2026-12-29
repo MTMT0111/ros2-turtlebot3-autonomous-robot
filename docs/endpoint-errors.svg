@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="668" viewBox="0 0 1260 668" font-family="Arial, Helvetica, sans-serif">
+<title>8 of 12 AMCL runs ended more than 3 cm from the target</title>
+<desc>Nav2 reported success on 18 of 18 actions. Threshold counts use Gazebo world positions. Both repeats of each grid budget are plotted on a shared scale.</desc>
+<rect width="1260" height="668" fill="#f7fafb"/>
+<rect width="1260" height="144" fill="#123449"/>
+<text x="36.00" y="36.00" fill="#8fe2d0" font-size="16" font-weight="700" text-anchor="start">TURTLEBOT3 BURGER   /   GAZEBO</text>
+<text x="1224.00" y="36.00" fill="#ffffff" font-size="18" font-weight="700" text-anchor="end">Nav2 reported success on 18 of 18 actions</text>
+<text x="36.00" y="86.00" fill="#ffffff" font-size="39" font-weight="700" text-anchor="start">8 of 12 AMCL runs ended more than 3 cm from the target</text>
+<text x="36.00" y="121.00" fill="#d0e1ed" font-size="20" font-weight="400" text-anchor="start">Distance to the requested goal at action return, using the Gazebo world pose mapped into the saved grid.</text>
+<text x="36.00" y="194.00" fill="#123449" font-size="23" font-weight="700" text-anchor="start">Fixed alignment</text>
+<text x="36.00" y="241.00" fill="#007567" font-size="34" font-weight="700" text-anchor="start">0 / 6</text>
+<text x="132.00" y="239.00" fill="#456075" font-size="19" font-weight="400" text-anchor="start">beyond 3 cm</text>
+<text x="36.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="start">Budget</text>
+<text x="402.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="end">World</text>
+<text x="122.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<path d="M122.00 299.00L122.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="176.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">2</text>
+<path d="M176.00 299.00L176.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="230.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">4</text>
+<path d="M230.00 299.00L230.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="284.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">6</text>
+<path d="M284.00 299.00L284.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="338.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">8</text>
+<path d="M338.00 299.00L338.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<path d="M203.00 299.00L203.00 543.00" stroke="#be461a" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text x="36.00" y="344.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">1.25 m</text>
+<g><title>Run 1 · 1.25 m budget · world 1.566 cm · estimate 1.566 cm</title>
+<path d="M164.28 323.00L164.28 323.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="164.28" cy="323.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="164.28" cy="323.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="329.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">1.57</text>
+</g>
+<g><title>Run 2 · 1.25 m budget · world 1.689 cm · estimate 1.689 cm</title>
+<path d="M167.60 353.00L167.60 353.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="167.60" cy="353.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="167.60" cy="353.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="359.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">1.69</text>
+</g>
+<path d="M36.00 379.00L402.00 379.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="36.00" y="426.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">2.30 m</text>
+<g><title>Run 1 · 2.30 m budget · world 1.669 cm · estimate 1.669 cm</title>
+<path d="M167.06 405.00L167.06 405.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="167.06" cy="405.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="167.06" cy="405.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="411.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">1.67</text>
+</g>
+<g><title>Run 2 · 2.30 m budget · world 2.510 cm · estimate 2.510 cm</title>
+<path d="M189.76 435.00L189.76 435.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="189.76" cy="435.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="189.76" cy="435.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="441.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">2.51</text>
+</g>
+<path d="M36.00 461.00L402.00 461.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="36.00" y="508.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">4.30 m</text>
+<g><title>Run 1 · 4.30 m budget · world 2.070 cm · estimate 2.070 cm</title>
+<path d="M177.90 487.00L177.90 487.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="177.90" cy="487.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="177.90" cy="487.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="493.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">2.07</text>
+</g>
+<g><title>Run 2 · 4.30 m budget · world 2.633 cm · estimate 2.633 cm</title>
+<path d="M193.09 517.00L193.09 517.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="193.09" cy="517.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="193.09" cy="517.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="402.00" y="523.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">2.63</text>
+</g>
+<path d="M424.00 177.00L424.00 547.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="447.00" y="194.00" fill="#123449" font-size="23" font-weight="700" text-anchor="start">AMCL · nominal initial mean</text>
+<text x="447.00" y="241.00" fill="#be461a" font-size="34" font-weight="700" text-anchor="start">3 / 6</text>
+<text x="543.00" y="239.00" fill="#456075" font-size="19" font-weight="400" text-anchor="start">beyond 3 cm</text>
+<text x="447.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="start">Budget</text>
+<text x="813.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="end">World</text>
+<text x="533.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<path d="M533.00 299.00L533.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="587.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">2</text>
+<path d="M587.00 299.00L587.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="641.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">4</text>
+<path d="M641.00 299.00L641.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="695.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">6</text>
+<path d="M695.00 299.00L695.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="749.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">8</text>
+<path d="M749.00 299.00L749.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<path d="M614.00 299.00L614.00 543.00" stroke="#be461a" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text x="447.00" y="344.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">1.25 m</text>
+<g><title>Run 1 · 1.25 m budget · world 4.697 cm · estimate 1.278 cm</title>
+<path d="M567.51 323.00L659.81 323.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="567.51" cy="323.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="659.81" cy="323.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="329.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">4.70</text>
+</g>
+<g><title>Run 2 · 1.25 m budget · world 0.579 cm · estimate 2.692 cm</title>
+<path d="M605.69 353.00L548.64 353.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="605.69" cy="353.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="548.64" cy="353.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="359.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">0.58</text>
+</g>
+<path d="M447.00 379.00L813.00 379.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="447.00" y="426.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">2.30 m</text>
+<g><title>Run 1 · 2.30 m budget · world 0.953 cm · estimate 2.877 cm</title>
+<path d="M610.67 405.00L558.73 405.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="610.67" cy="405.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="558.73" cy="405.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="411.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">0.95</text>
+</g>
+<g><title>Run 2 · 2.30 m budget · world 1.270 cm · estimate 2.896 cm</title>
+<path d="M611.20 435.00L567.30 435.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="611.20" cy="435.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="567.30" cy="435.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="441.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">1.27</text>
+</g>
+<path d="M447.00 461.00L813.00 461.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="447.00" y="508.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">4.30 m</text>
+<g><title>Run 1 · 4.30 m budget · world 6.489 cm · estimate 2.831 cm</title>
+<path d="M609.43 487.00L708.20 487.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="609.43" cy="487.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="708.20" cy="487.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="493.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">6.49</text>
+</g>
+<g><title>Run 2 · 4.30 m budget · world 4.465 cm · estimate 2.891 cm</title>
+<path d="M611.05 517.00L653.55 517.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="611.05" cy="517.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="653.55" cy="517.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="813.00" y="523.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">4.46</text>
+</g>
+<path d="M835.00 177.00L835.00 547.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="858.00" y="194.00" fill="#123449" font-size="23" font-weight="700" text-anchor="start">AMCL · offset initial mean</text>
+<text x="858.00" y="241.00" fill="#be461a" font-size="34" font-weight="700" text-anchor="start">5 / 6</text>
+<text x="954.00" y="239.00" fill="#456075" font-size="19" font-weight="400" text-anchor="start">beyond 3 cm</text>
+<text x="858.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="start">Budget</text>
+<text x="1224.00" y="285.00" fill="#456075" font-size="15" font-weight="700" text-anchor="end">World</text>
+<text x="944.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<path d="M944.00 299.00L944.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="998.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">2</text>
+<path d="M998.00 299.00L998.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="1052.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">4</text>
+<path d="M1052.00 299.00L1052.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="1106.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">6</text>
+<path d="M1106.00 299.00L1106.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="1160.00" y="285.00" fill="#456075" font-size="15" font-weight="400" text-anchor="middle">8</text>
+<path d="M1160.00 299.00L1160.00 543.00" stroke="#d9e4e9" stroke-width="1" stroke-dasharray="none"/>
+<path d="M1025.00 299.00L1025.00 543.00" stroke="#be461a" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text x="858.00" y="344.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">1.25 m</text>
+<g><title>Run 1 · 1.25 m budget · world 6.842 cm · estimate 2.669 cm</title>
+<path d="M1016.06 323.00L1128.73 323.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="1016.06" cy="323.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="1128.73" cy="323.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="329.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">6.84</text>
+</g>
+<g><title>Run 2 · 1.25 m budget · world 5.394 cm · estimate 2.014 cm</title>
+<path d="M998.38 353.00L1089.64 353.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="998.38" cy="353.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="1089.64" cy="353.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="359.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">5.39</text>
+</g>
+<path d="M858.00 379.00L1224.00 379.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="858.00" y="426.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">2.30 m</text>
+<g><title>Run 1 · 2.30 m budget · world 5.030 cm · estimate 2.334 cm</title>
+<path d="M1007.02 405.00L1079.82 405.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="1007.02" cy="405.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="1079.82" cy="405.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="411.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">5.03</text>
+</g>
+<g><title>Run 2 · 2.30 m budget · world 3.522 cm · estimate 3.222 cm</title>
+<path d="M1031.00 435.00L1039.09 435.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="1031.00" cy="435.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="1039.09" cy="435.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="441.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">3.52</text>
+</g>
+<path d="M858.00 461.00L1224.00 461.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<text x="858.00" y="508.00" fill="#123449" font-size="17" font-weight="700" text-anchor="start">4.30 m</text>
+<g><title>Run 1 · 4.30 m budget · world 6.681 cm · estimate 2.838 cm</title>
+<path d="M1020.63 487.00L1124.40 487.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="1020.63" cy="487.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="1124.40" cy="487.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="493.00" fill="#be461a" font-size="17" font-weight="700" text-anchor="end">6.68</text>
+</g>
+<g><title>Run 2 · 4.30 m budget · world 1.972 cm · estimate 2.721 cm</title>
+<path d="M1017.47 517.00L997.25 517.00" stroke="#8298a6" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="1017.47" cy="517.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<circle cx="997.25" cy="517.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.00" y="523.00" fill="#007567" font-size="17" font-weight="700" text-anchor="end">1.97</text>
+</g>
+<path d="M36.00 565.00L1224.00 565.00" stroke="#cddbe2" stroke-width="1" stroke-dasharray="none"/>
+<circle cx="44.00" cy="599.00" r="8" fill="#ffffff" stroke="#123449" stroke-width="2"/>
+<text x="62.00" y="605.00" fill="#123449" font-size="17" font-weight="400" text-anchor="start">Estimated distance</text>
+<circle cx="271.00" cy="599.00" r="6" fill="#007567" stroke="#ffffff" stroke-width="2"/>
+<text x="288.00" y="605.00" fill="#123449" font-size="17" font-weight="400" text-anchor="start">World distance within tolerance</text>
+<circle cx="594.00" cy="599.00" r="6" fill="#be461a" stroke="#ffffff" stroke-width="2"/>
+<text x="611.00" y="605.00" fill="#123449" font-size="17" font-weight="400" text-anchor="start">World distance beyond tolerance</text>
+<path d="M928.00 599.00L960.00 599.00" stroke="#be461a" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text x="970.00" y="605.00" fill="#123449" font-size="17" font-weight="400" text-anchor="start">3 cm XY tolerance</text>
+<text x="36.00" y="643.00" fill="#456075" font-size="16" font-weight="400" text-anchor="start">Distances in centimetres. Each grid budget has two runs, shown top to bottom.</text>
+<text x="1224.00" y="643.00" fill="#456075" font-size="16" font-weight="400" text-anchor="end">Fixed alignment uses the world pose directly.</text>
+</svg>

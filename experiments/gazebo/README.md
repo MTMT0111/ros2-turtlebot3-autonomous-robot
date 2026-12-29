@@ -1,5 +1,7 @@
 # Twelve drives to three viewpoints
 
+This experiment uses fixed map alignment. For the independent 18-drive localization comparison, see [AMCL captures](captures/).
+
 Does a successful Nav2 action put the robot in the cell that made the goal attractive?
 
 | XY tolerance | Workflow | Capture | Map | Cell scores |
@@ -51,7 +53,7 @@ Use fresh SVG names on each replay. [Capture metadata](https://github.com/MTMT01
 
 ## Run a new simulation
 
-Use [Gazebo navigation trials](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/gazebo.yml) on `main` and select either XY tolerance. The [workflow](../../.github/workflows/gazebo.yml) installs dependencies on a fresh ROS 2 Humble Jammy container. To reproduce there manually, install the same packages as the workflow, clone the evaluator as above, and run the following in an isolated simulation environment without a physical robot.
+Use [Gazebo navigation trials](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/gazebo.yml) on `main` and select either XY tolerance with `fixed` localization. The [workflow](../../.github/workflows/gazebo.yml) installs dependencies on a fresh ROS 2 Humble Jammy container. To reproduce there manually, install the same packages as the workflow, clone the evaluator as above, and run the following in an isolated simulation environment without a physical robot.
 
 ```bash
 source /opt/ros/humble/setup.bash
