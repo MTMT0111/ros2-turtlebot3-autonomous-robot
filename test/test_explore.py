@@ -1,10 +1,13 @@
 """Closed-loop exploration logic can be replayed without ROS."""
 
-from math import pi
+import csv
+import json
+from math import dist, pi
 import unittest
 
 from experiments.field_logs.explore import cell, local_point, measure, pick
-from my_robot.map_report import Grid
+from experiments.field_logs.figure import ONLINE, render
+from my_robot.map_report import Grid, load_map
 
 
 class Explore(unittest.TestCase):
@@ -38,3 +41,51 @@ class Explore(unittest.TestCase):
         grid.data[0] = -1
         self.assertEqual(measure(grid, Grid(2, 2, .1, [-1]*4, (1, 1, 0)),
                                  {'visible': [0]})['outside'], 1)
+
+
+class OnlineReplay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.run_data = json.loads((ONLINE/'summary.json').read_text(encoding='utf-8'))
+        cls.grids = [load_map(ONLINE/f'stop{i}.yaml') for i in range(3)]
+
+    def test_replan_from_each_original_snapshot(self):
+        targets = []
+        for k, leg in enumerate(self.run_data['legs']):
+            proposal = leg['proposal']
+            self.assertEqual(leg['start'][1:3], proposal['odom_xy'])
+            rebuilt = pick(self.grids[k], leg['start'][1:3], proposal['map_from_odom'])
+            self.assertEqual(rebuilt['path'], proposal['path'])
+            self.assertEqual(rebuilt['visible'], proposal['visible'])
+            self.assertLessEqual(rebuilt['grid_path_m'], 2.50)
+            for a, b in zip(rebuilt['waypoints'], proposal['waypoints'], strict=True):
+                self.assertLess(dist(a, b), 1e-10)
+            targets.extend(proposal['waypoints'])
+        self.assertEqual(targets, self.run_data['targets'][2:])
+
+    def test_after_labels_and_net_area(self):
+        known = [len(g.data)-g.data.count(-1) for g in self.grids]
+        self.assertEqual(known, [5721, 7171, 8200])
+        self.assertAlmostEqual((known[-1]-known[0])*self.grids[0].resolution**2, 6.1975, places=5)
+        for i, leg in enumerate(self.run_data['legs']):
+            result = measure(self.grids[i], self.grids[i+1], leg['proposal'])
+            self.assertEqual(result['free'], [13, 19][i])
+            self.assertEqual(result['outside'] + result['occupied'] + result['unknown'], 0)
+            self.assertAlmostEqual(result['max_center_shift_m'], leg['changes']['max_center_shift_m'])
+        self.assertEqual(render(), (ONLINE.parents[2]/'docs/exploration.svg').read_text(encoding='utf8'))
+
+    def test_arrivals_match_world_log_and_stop_commands(self):
+        def rows(name):
+            with (ONLINE/name).open(encoding='utf8', newline='') as stream:
+                reader = csv.reader(stream)
+                next(reader)
+                return {int(t): list(map(float, p)) for t, *p in reader}
+
+        poses, commands = rows('world.csv'), rows('commands.csv')
+        self.assertEqual(len(poses), 3998)
+        self.assertEqual(poses.keys(), commands.keys())
+        self.assertEqual(len(self.run_data['targets']), 13)
+        for target, reached in zip(self.run_data['targets'], self.run_data['reached'], strict=True):
+            self.assertEqual(poses[reached[0]], reached[1:])
+            self.assertLess(dist(target, reached[1:3]), .028)
+            self.assertEqual(commands[reached[0]], [0, 0])

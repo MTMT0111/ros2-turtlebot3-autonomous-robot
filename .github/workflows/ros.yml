@@ -32,6 +32,8 @@ jobs:
           python3 -m unittest discover -s test -p 'test_captures.py' -v
           python3 -m unittest discover -s test -p 'test_field_logs.py' -v
           python3 -m unittest discover -s test -p 'test_explore.py' -v
+          python3 -m experiments.field_logs.figure /tmp/exploration.svg
+          diff -q docs/exploration.svg /tmp/exploration.svg
           python3 -m experiments.gazebo.comparison experiments/gazebo/captures /tmp/endpoint-errors.svg
           diff -u docs/endpoint-errors.svg /tmp/endpoint-errors.svg
           python3 -m experiments.gazebo.localization experiments/gazebo/captures/amcl-offset/1 --svg /tmp/amcl-offset.svg

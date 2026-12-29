@@ -28,6 +28,14 @@ The budget selects a goal. Nav2 plans the actual drive. Each run starts in a fre
 
 [3 cm map](docs/gazebo-3cm.svg) · [Run protocol and raw logs](experiments/gazebo/) · [10 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52521223461) · [3 cm run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52522224902)
 
+## Can the robot pick its next viewpoint from a live map?
+
+After two fixed waypoints in Gazebo, the robot chose where to go twice using the latest SLAM Toolbox grid at each stop. The next snapshots classified **13 of 13** and then **19 of 19** targeted unknown cells as free. Known area grew by **6.20 m²** across the two legs, including updates along the route and expansion of the grid.
+
+![Three map snapshots, two proposed grid paths and the frontier labels at the next stops](docs/exploration.svg)
+
+[Reproduce the experiment](experiments/field_logs/#explore-from-live-maps) · [Maps, waypoints and world poses](experiments/field_logs/online/) · [Gazebo run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52589247112)
+
 ## How much did the live map grow?
 
 On a separate Gazebo circuit, SLAM Toolbox marked **2,900 more cells** as known between two snapshots, a net gain of 7.25 m² including map expansion. The circuit used world odometry for steering and mapping. Three routes also recorded wheel angles alongside the world poses for offline drift checks.
@@ -138,6 +146,6 @@ For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-**Next experiment** · Save grids just before and after each planned viewpoint to check which predicted frontier cells become known.
+**Next experiment** · Compare the chosen viewpoints with equal-distance control routes across repeated simulations.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)
