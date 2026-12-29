@@ -13,7 +13,8 @@ from nav_msgs.msg import OccupancyGrid
 import rclpy
 from rclpy.qos import DurabilityPolicy, QoSProfile
 
-from my_robot.map_report import load_map
+from my_robot.map_report import Grid, load_map
+from my_robot.viewpoints import plan_views
 
 
 def transition(node, client, action):
@@ -61,6 +62,14 @@ def check_map(path, expected):
         grid = load_map(path)
         assert (msg.info.width, msg.info.height) == (grid.width, grid.height), path
         assert list(msg.data) == grid.data, f'{path.name} cell mismatch with Nav2'
+        received = Grid(msg.info.width, msg.info.height, msg.info.resolution, list(msg.data))
+        plan = plan_views(received, (25, 50), 0.15, 0.60)
+        assert plan == plan_views(grid, (25, 50), 0.15, 0.60), 'ROS and file plans differ'
+        if expected[2]:
+            assert len(plan.visible[plan.path[-1]]) == 17 and len(plan.path) == 87
+        else:
+            assert not plan.path
+        print(f'{path.name} reachable viewpoints={len(plan.visible)}, path cells={len(plan.path)}')
         transition(node, client, Transition.TRANSITION_DEACTIVATE)
         transition(node, client, Transition.TRANSITION_CLEANUP)
     finally:

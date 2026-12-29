@@ -24,8 +24,11 @@ jobs:
         run: |
           python3 -m unittest discover -s test -p 'test_scan_policy.py' -v
           python3 -m unittest discover -s test -p 'test_frontiers.py' -v
+          python3 -m unittest discover -s test -p 'test_viewpoints.py' -v
           python3 -m my_robot.map_report --svg /tmp/frontiers.svg
           diff -u docs/frontiers.svg /tmp/frontiers.svg
+          python3 -m my_robot.view_report --svg /tmp/viewpoint.svg
+          diff -u docs/viewpoint.svg /tmp/viewpoint.svg
       - name: Build and exercise the laser node over ROS topics
         run: |
           source /opt/ros/humble/setup.bash

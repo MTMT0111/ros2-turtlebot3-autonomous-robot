@@ -82,6 +82,22 @@ def analyze(grid: Grid) -> Report:
     return Report(cells, sizes, touching)
 
 
+def grid_paths(grid: Grid, colors: dict, kind_at) -> list[str]:
+    """Merge horizontal runs of identical cells into compact, exact SVG paths."""
+    paths = {kind: [] for kind in colors if kind != UNKNOWN}
+    for y in range(grid.height):
+        start = (grid.height - 1 - y) * grid.width
+        row = (kind_at(i) for i in range(start, start + grid.width))
+        x = 0
+        for kind, group in groupby(row):
+            n = sum(1 for _ in group)
+            if kind != UNKNOWN:
+                paths[kind].append(f'M{x} {y}h{n}v1h-{n}Z')
+            x += n
+    return [f'<path fill="{colors[kind]}" d="{"".join(runs)}"/>'
+            for kind, runs in paths.items() if runs]
+
+
 def render_svg(grid: Grid, report: Report) -> str:
     """Draw the complete map in image orientation, preserving each cell's area."""
     w, h = grid.width, grid.height
@@ -98,19 +114,8 @@ def render_svg(grid: Grid, report: Report) -> str:
         'shape-rendering="crispEdges">',
         f'<rect width="{w}" height="{h}" fill="{pale}"/>',
     ]
-    # Merge horizontal runs of identical cells into compact, exact SVG paths.
-    paths = {FREE: [], OCCUPIED: [], 'frontier': []}
-    for y in range(h):
-        start = (h - 1 - y) * w
-        row = ('frontier' if i in report.cells else grid.data[i] for i in range(start, start + w))
-        x = 0
-        for kind, group in groupby(row):
-            n = sum(1 for _ in group)
-            if kind != UNKNOWN:
-                paths[kind].append(f'M{x} {y}h{n}v1h-{n}Z')
-            x += n
-    for kind, runs in paths.items():
-        svg.append(f'<path fill="{colors[kind]}" d="{"".join(runs)}"/>')
+    svg.extend(grid_paths(
+        grid, colors, lambda i: 'frontier' if i in report.cells else grid.data[i]))
     svg.append('</g>')
 
     def label(x, y, content, size=21, weight=400, color=ink):

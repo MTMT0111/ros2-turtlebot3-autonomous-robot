@@ -1,12 +1,36 @@
-# TurtleBot3 · LiDAR, mapping and navigation
+# TurtleBot3 · From LiDAR maps to observation points
 
-[![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test log](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/49080158455)
+[![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
 
-**Why did a saved map have zero frontiers when the image still showed gray space?** I used a TurtleBot3 Burger in a nine-pillar Gazebo world to study how laser readings become a map, and what changes when Nav2 reloads it.
+**Where could a robot look next without driving into unknown space?** On this saved TurtleBot3 Burger map, 129 of 130 frontier cells touch obstacles. An [offline search](my_robot/viewpoints.py) finds a free cell with a clear line of sight to **17** of them.
+
+![A 4.30 m four-connected path around the pillars. Orange rays reach 17 frontier cells from one viewpoint.](docs/viewpoint.svg)
+
+### Try it without ROS
+
+From the repository root, use Python 3.10+ with the standard library. Give each plot a new filename.
+
+```bash
+python3 -m my_robot.view_report --start 25 50 --radius 0.15 --range 0.60 --svg route.svg
+python3 -m my_robot.view_report --range 0.20
+```
+
+The start is a chosen grid cell, indexed from the bottom left. The disk radius and omnidirectional viewing range are experiment settings. Both runs use the [same map](maps/my_map_trinary.yaml). At 5 cm per cell the best long-range view lies **86 steps** away at (79, 18).
+
+| View range | Reachable centers with a view | Frontier cells visible across all views | Best single view |
+| --- | ---: | ---: | ---: |
+| 0.60 m | 4,880 | 130 | 17 |
+| 0.20 m | 78 | 77 | 1 |
+
+The disk must fit entirely inside known free space. A four-neighbor breadth-first search finds reachable centers. Each sight line may touch unknown space only at its destination. Both cells beside a corner crossing must be free. Ties favor the shortest grid path, then the lowest row-major index.
+
+The [JSON report](my_robot/view_report.py) distinguishes blocked views from views in disconnected areas. An empty result has `best: null`. The [ROS test](test/ros_map_smoke.py) compares the offline result against the same search on Nav2's published grid. This checks map loading and geometry. The tool sends no motion commands and makes no prediction about actual scan returns.
+
+## Why did the original map show zero frontiers?
+
+I used a TurtleBot3 Burger in a nine-pillar Gazebo world to study how laser readings become a map and what changes when Nav2 reloads it.
 
 ![The saved nine-pillar map. Orange marks unknown cells sharing an edge with free space. Of 90 connected groups, 73 contain a single cell.](docs/frontiers.svg)
-
-## One image, two interpretations
 
 Both configurations load the same [128 × 123 PGM](maps/my_map.pgm) at 5 cm per cell. I changed only the free-space threshold and compared the offline decoder with the [Humble map server](test/ros_map_smoke.py) cell by cell.
 
@@ -17,16 +41,14 @@ Both configurations load the same [128 × 123 PGM](maps/my_map.pgm) at 5 cm per 
 
 For gray level 205, the [Nav2 trinary reader](https://github.com/ros-navigation/navigation2/blob/humble/nav2_map_server/src/map_io.cpp#L225-L241) computes `1 − 205/255 ≈ 0.19608`. That falls below 0.25, so gray gets labeled free. The lower cutoff keeps it unknown.
 
-The [detector](my_robot/frontiers.py) counts each unknown cell that shares an edge with free space. **129 of 130** also touch an occupied cell. Sending those coordinates straight to Nav2 would put most goals against a wall or a pillar. The [ROS observer](my_robot/exploration_node.py) reports the count. Goal selection and dispatch remain open.
+The [detector](my_robot/frontiers.py) counts each unknown cell that shares an edge with free space. The [live ROS observer](my_robot/exploration_node.py) reports that count. Viewpoint selection runs offline.
 
 ### Reproduce the comparison without ROS
-
-From the repository root, use Python 3.10+ with the standard library.
 
 ```bash
 python3 -m my_robot.map_report maps/my_map.yaml
 python3 -m my_robot.map_report --svg frontiers.svg
-python3 -m unittest test.test_frontiers test.test_scan_policy -v
+python3 -m unittest test.test_frontiers test.test_viewpoints test.test_scan_policy -v
 ```
 
 ## What the robot sees
@@ -54,6 +76,6 @@ For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
 
-**Next experiment** · Compare raw frontier counts with reachable free-space approach points after footprint inflation. Log rejected goals separately from failed navigation attempts.
+**Next experiment** · Ask the Nav2 planner for paths to the shortlisted cells and record rejections, execution failures and newly observed cells separately.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)
