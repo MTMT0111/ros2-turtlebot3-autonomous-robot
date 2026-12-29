@@ -1,0 +1,157 @@
+"""Drive one simulation route and record two independent sources on the ROS clock."""
+
+import json
+from math import dist
+import os
+from pathlib import Path
+import sys
+from time import monotonic
+from uuid import uuid4
+import xml.etree.ElementTree as ET
+
+from ament_index_python.packages import get_package_share_directory
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry, OccupancyGrid
+import rclpy
+from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import JointState, LaserScan
+import yaml
+
+from experiments.gazebo.frames import yaw_of
+from experiments.gazebo.processes import processes
+from experiments.gazebo.scene import make_world, OFFSET
+from .record import ROUTES, align, save_grid, steer, write_csv
+
+
+def stamp(msg):
+    return msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
+
+
+def run(folder, route):
+    folder.mkdir()
+    tb = Path(get_package_share_directory('turtlebot3_gazebo'))
+    world = folder / 'field.world'
+    make_world(tb, [.005, -.005], world)
+    topic = '/sim_' + uuid4().hex + '/cmd_vel'
+    tree = ET.parse(world)
+    for plugin in tree.findall('.//plugin'):
+        if plugin.get('name') in ('turtlebot3_diff_drive', 'turtlebot3_joint_state'):
+            plugin.find('update_rate').text = '50'
+        if plugin.get('name') == 'turtlebot3_diff_drive':
+            ET.SubElement(plugin.find('ros'), 'remapping').text = 'cmd_vel:=' + topic
+    tree.write(world, encoding='utf-8', xml_declaration=True)
+    node = rclpy.create_node('wheel_map_capture', parameter_overrides=[
+        Parameter('use_sim_time', value=True)])
+    publish = node.create_publisher(Twist, topic, 1)
+    poses, wheels, commands = [], [], []
+    maps, scans = [], []
+    state = {'record': False, 'last': None, 'goal': 0, 'stop': None}
+    goals = ROUTES[route]
+    info = dict(route=route, targets=goals, reached=[], maps={})
+
+    def odom(msg):
+        if msg.header.frame_id != 'odom':
+            raise ValueError('Expected world-referenced odometry')
+        p = msg.pose.pose
+        row = [stamp(msg), p.position.x, p.position.y, yaw_of(p.orientation)]
+        state['last'] = row
+        if not state['record']:
+            return
+        poses.append(row)
+        i = state['goal']
+        speed = (0., 0.)
+        if i < len(goals):
+            speed = steer(row[1:], goals[i])
+            if speed is None:
+                info['reached'].append(row)
+                state['goal'] += 1
+                speed = (0., 0.)
+                print('Reached', i, row, flush=True)
+                if i+1 == len(goals):
+                    state['stop'] = row[0]
+        cmd = Twist()
+        cmd.linear.x, cmd.angular.z = speed
+        publish.publish(cmd)
+        commands.append([row[0], *speed])
+
+    def encoders(msg):
+        if len(msg.position) == len(msg.name):
+            pos = dict(zip(msg.name, msg.position))
+            if 'wheel_left_joint' in pos and 'wheel_right_joint' in pos:
+                wheels.append([stamp(msg), pos['wheel_left_joint'], pos['wheel_right_joint']])
+
+    def grid(msg):
+        if msg.info.width and msg.info.height:
+            maps[:] = [msg]
+
+    node.create_subscription(Odometry, '/odom', odom, qos_profile_sensor_data)
+    node.create_subscription(JointState, '/joint_states', encoders, qos_profile_sensor_data)
+    node.create_subscription(LaserScan, '/scan', lambda msg: scans.append(stamp(msg)),
+                             qos_profile_sensor_data)
+    node.create_subscription(OccupancyGrid, '/map', grid, qos_profile_sensor_data)
+    with processes(folder) as (start, check):
+        def wait(condition, seconds):
+            end = monotonic() + seconds
+            while not condition():
+                check()
+                if monotonic() >= end:
+                    raise TimeoutError(f'{state} wheels={len(wheels)} maps={len(maps)} '
+                                       f'scans={len(scans)} subscribers={publish.get_subscription_count()}')
+                rclpy.spin_once(node, timeout_sec=.1)
+
+        start('gazebo', 'gzserver', '--verbose', '--seed', '42', '-s',
+              'libgazebo_ros_init.so', str(world))
+        start('robot', 'ros2', 'run', 'robot_state_publisher', 'robot_state_publisher',
+              str(tb / 'urdf/turtlebot3_burger.urdf'), '--ros-args', '-p', 'use_sim_time:=true')
+        wait(lambda: state['last'] and len(scans) > 5 and len(wheels) > 5
+             and publish.get_subscription_count() == 1, 45)
+        if dist(state['last'][1:3], [.005-OFFSET[0], -.005-OFFSET[1]]) > .02:
+            raise RuntimeError('Check simulated starting point')
+        if route == 'evaluation':
+            base = Path(get_package_share_directory('slam_toolbox'))
+            config = yaml.safe_load((base / 'config/mapper_params_online_async.yaml').read_text())
+            config['slam_toolbox']['ros__parameters'].update(
+                use_sim_time=True, resolution=0.05, map_update_interval=1.0,
+                minimum_time_interval=0.18, minimum_travel_distance=0.10,
+                minimum_travel_heading=0.12, max_laser_range=3.5,
+                use_map_saver=False, enable_interactive_mode=False)
+            params = folder / 'slam.yaml'
+            params.write_text(yaml.safe_dump(config))
+            start('slam', 'ros2', 'launch', 'slam_toolbox', 'online_async_launch.py',
+                  'use_sim_time:=true', f'slam_params_file:={params}')
+            wait(lambda: bool(maps), 45)
+        wheels.clear()
+        state['record'] = True
+        try:
+            if route == 'evaluation':
+                wait(lambda: state['goal'] >= 2, 50)
+                info['maps']['early'] = save_grid(folder, 'early', maps[-1])
+            wait(lambda: state['stop'] and poses[-1][0] >= state['stop'] + 1_000_000_000, 195)
+            state['record'] = False
+            if route == 'evaluation':
+                prev = maps[-1]
+                wait(lambda: maps[-1] is not prev, 12)
+                info['maps']['late'] = save_grid(folder, 'late', maps[-1])
+        finally:
+            state['record'] = False
+            publish.publish(Twist())
+            write_csv(folder/'world.csv', 't_ns,x_m,y_m,yaw_rad', poses)
+            write_csv(folder/'joints.csv', 't_ns,left_rad,right_rad', wheels)
+            write_csv(folder/'commands.csv', 't_ns,v_m_s,w_rad_s', commands)
+    rows, n = align(wheels, poses)
+    write_csv(folder/'aligned.csv', 't_ns,left_rad,right_rad,x_m,y_m,yaw_rad', rows)
+    info.update(pairs=len(rows), interpolated_world=n, duration_s=(rows[-1][0]-rows[0][0])/1e9)
+    (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')
+    print(info)
+    node.destroy_node()
+
+
+if __name__ == '__main__':
+    if os.getenv('ROS_LOCALHOST_ONLY') != '1' or os.getenv('ROS_DOMAIN_ID') not in ('74', '75'):
+        raise SystemExit('Use the simulation-only runner')
+    rclpy.init(args=[])
+    try:
+        run(Path(sys.argv[1]).resolve(), sys.argv[2])
+    finally:
+        rclpy.try_shutdown()

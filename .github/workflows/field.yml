@@ -1,0 +1,46 @@
+name: Wheel angles and online maps
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/wheel-map-capture]
+    paths:
+      - 'experiments/field_logs/**'
+      - '.github/workflows/field.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    container: ros:humble-ros-base-jammy
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test alignment and map serialization
+        run: python3 -m unittest discover -s test -p test_field_logs.py -v
+      - name: Install simulation packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo ros-humble-rmw-cyclonedds-cpp \
+            ros-humble-robot-state-publisher ros-humble-slam-toolbox
+      - name: Drive two fresh simulations and map the circuit
+        run: |
+          source /opt/ros/humble/setup.bash
+          bash experiments/field_logs/run.sh "$PWD/trials"
+      - name: Save logs and maps
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: field-logs
+          path: trials/
+          retention-days: 14
+          if-no-files-found: warn
