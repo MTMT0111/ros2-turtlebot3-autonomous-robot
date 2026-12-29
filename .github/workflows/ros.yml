@@ -25,6 +25,10 @@ jobs:
           python3 -m unittest discover -s test -p 'test_scan_policy.py' -v
           python3 -m unittest discover -s test -p 'test_frontiers.py' -v
           python3 -m unittest discover -s test -p 'test_viewpoints.py' -v
+          python3 -m unittest discover -s test -p 'test_gazebo.py' -v
+          python3 -m unittest discover -s test -p 'test_endpoint_views.py' -v
+          bash -n experiments/gazebo/run.sh
+          python3 -m compileall -q experiments/gazebo
           python3 -m my_robot.map_report --svg /tmp/frontiers.svg
           diff -u docs/frontiers.svg /tmp/frontiers.svg
           python3 -m my_robot.view_report --svg /tmp/viewpoint.svg

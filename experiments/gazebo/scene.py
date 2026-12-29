@@ -47,14 +47,16 @@ def make_world(share, start, output):
     tree.write(output, encoding='utf-8', xml_declaration=True)
 
 
-def make_params(defaults, output):
+def make_params(defaults, output, xy_tolerance=0.10):
     """Change motion limits, footprint and goal checks explicitly for this experiment."""
+    if xy_tolerance not in (0.03, 0.10):
+        raise ValueError('Choose the 0.03 or 0.10 metre trial condition')
     params = yaml.safe_load(defaults.read_text(encoding='utf-8'))
     for name in ('local_costmap', 'global_costmap'):
         params[name][name]['ros__parameters']['robot_radius'] = 0.15
     controller = params['controller_server']['ros__parameters']
-    controller['general_goal_checker'].update(xy_goal_tolerance=0.10, yaw_goal_tolerance=0.20)
-    controller['FollowPath'].update(xy_goal_tolerance=0.10, max_vel_x=0.20, max_speed_xy=0.20)
+    controller['general_goal_checker'].update(xy_goal_tolerance=xy_tolerance, yaw_goal_tolerance=0.20)
+    controller['FollowPath'].update(xy_goal_tolerance=xy_tolerance, max_vel_x=0.20, max_speed_xy=0.20)
     controller['progress_checker'].update(required_movement_radius=0.15)
     params['planner_server']['ros__parameters']['GridBased'].update(
         allow_unknown=False, tolerance=0.05)

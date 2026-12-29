@@ -65,14 +65,15 @@ def processes(folder):
                 job.wait()
 
 
-def run(folder, budget):
+def run(folder, budget, xy_tolerance):
     folder.mkdir()
     plan = candidate(budget)
     print('Offline selection:', plan)
     tb = Path(get_package_share_directory('turtlebot3_gazebo'))
     nav = Path(get_package_share_directory('nav2_bringup'))
     params = folder / 'params.yaml'
-    make_params(nav / 'params/nav2_params.yaml', params)
+    make_params(nav / 'params/nav2_params.yaml', params, xy_tolerance)
+    plan['xy_tolerance_m'] = xy_tolerance
     make_world(tb, plan['start'], folder / 'trial.world')
     node = rclpy.create_node('viewpoint_trial', parameter_overrides=[
         Parameter('use_sim_time', value=True)])
@@ -188,8 +189,12 @@ def run(folder, budget):
             feedback.append(log.feedback(now(), msg))
 
         with (folder / 'events.jsonl').open('x', encoding='utf-8') as fp:
+            samples = []
+
             def emit(event):
                 print(json.dumps(event, allow_nan=False, separators=(',', ':')), file=fp, flush=True)
+                if 'position' in event or event['event'] == 'goal':
+                    samples.append((event['t_ns'], last_odom_ns))
 
             t0 = now()
             emit(log.goal(t0, goal, pose, MAP.stem))
@@ -207,7 +212,9 @@ def run(folder, budget):
                         raise TimeoutError('Infrastructure timeout waiting for Nav2')
                     if now() - t0 >= 90_000_000_000:
                         response = log.timeout(now())
-                        result(handle.cancel_goal_async(), 'cancel request')
+                        emit(response)  # Preserve the deadline even if the cancel RPC fails.
+                        reply = result(handle.cancel_goal_async(), 'cancel request')
+                        plan['cancel_return_code'] = reply.return_code
                         break
                     rclpy.spin_once(node, timeout_sec=0.1)
                     if now() - last_sample >= 100_000_000 and fresh():
@@ -215,10 +222,12 @@ def run(folder, budget):
                         emit(dict(run_id=log.run_id, goal_id=log.goal_id, event='pose',
                                   t_ns=last_sample, frame='map', position=xy()))
                 else:
-                    if not fresh():
-                        raise RuntimeError('Sensor stream stale at result')
-                    response = log.result(now(), done.result(), final_pose=pose)
-                emit(response)
+                    response = log.result(now(), done.result(), final_pose=pose if fresh() else None)
+                    emit(response)
+            with (folder / 'samples.csv').open('x', encoding='utf-8') as stamps:
+                print('event_ns,odom_ns', file=stamps)
+                for event_ns, odom_ns in samples:
+                    print(f'{event_ns},{odom_ns}', file=stamps)
         plan.update(status=response['status'], duration_s=(response['t_ns'] - t0) / 1e9,
                     end_counts=sensors, feedback_messages=len(feedback),
                     result_position=response.get('position'), odom_stamp_ns=last_odom_ns)
@@ -233,6 +242,6 @@ if __name__ == '__main__':
         raise SystemExit('Use experiments/gazebo/run.sh on an isolated simulation host')
     rclpy.init(args=[])
     try:
-        run(Path(sys.argv[1]).resolve(), float(sys.argv[2]))
+        run(Path(sys.argv[1]).resolve(), float(sys.argv[2]), float(sys.argv[3]))
     finally:
         rclpy.try_shutdown()

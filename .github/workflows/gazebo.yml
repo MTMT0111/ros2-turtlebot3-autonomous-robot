@@ -1,6 +1,13 @@
 name: Gazebo navigation trials
 on:
   workflow_dispatch:
+    inputs:
+      xy_tolerance:
+        description: 'XY goal tolerance in metres'
+        type: choice
+        required: true
+        default: '0.10'
+        options: ['0.10', '0.03']
   push:
     branches: [experiment/headless-nav2]
     paths:
@@ -37,9 +44,11 @@ jobs:
             ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo ros-humble-rmw-cyclonedds-cpp \
             ros-humble-robot-state-publisher ros-humble-navigation2 ros-humble-nav2-bringup
       - name: Run each goal in a fresh simulator
+        env:
+          XY_TOLERANCE: ${{ inputs.xy_tolerance || '0.03' }}
         run: |
           source /opt/ros/humble/setup.bash
-          bash experiments/gazebo/run.sh "$PWD/trials" "$PWD/bench"
+          bash experiments/gazebo/run.sh "$PWD/trials" "$PWD/bench" "$XY_TOLERANCE"
       - name: Keep goal events, diagnostics and parameters
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
