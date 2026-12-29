@@ -1,4 +1,4 @@
-"""Drive one simulation route and record two independent sources on the ROS clock."""
+"""Drive one simulation route and record wheel, gyro and world data on the ROS clock."""
 
 import json
 from math import dist
@@ -15,13 +15,13 @@ from nav_msgs.msg import Odometry, OccupancyGrid
 import rclpy
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import JointState, LaserScan
+from sensor_msgs.msg import Imu, JointState, LaserScan
 import yaml
 
 from experiments.gazebo.frames import yaw_of
 from experiments.gazebo.processes import processes
 from experiments.gazebo.scene import make_world, OFFSET
-from .record import ROUTES, align, save_grid, steer, write_csv
+from .record import ROUTES, align, gyro_report, save_grid, steer, write_csv
 
 
 def stamp(msg):
@@ -44,7 +44,7 @@ def run(folder, route):
     node = rclpy.create_node('wheel_map_capture', parameter_overrides=[
         Parameter('use_sim_time', value=True)])
     publish = node.create_publisher(Twist, topic, 1)
-    poses, wheels, commands = [], [], []
+    poses, wheels, commands, gyro = [], [], [], []
     maps, scans = [], []
     state = {'record': False, 'last': None, 'goal': 0, 'stop': None}
     goals = ROUTES[route]
@@ -87,6 +87,8 @@ def run(folder, route):
 
     node.create_subscription(Odometry, '/odom', odom, qos_profile_sensor_data)
     node.create_subscription(JointState, '/joint_states', encoders, qos_profile_sensor_data)
+    node.create_subscription(Imu, '/imu', lambda msg: gyro.append(
+        [stamp(msg), msg.angular_velocity.z]), qos_profile_sensor_data)
     node.create_subscription(LaserScan, '/scan', lambda msg: scans.append(stamp(msg)),
                              qos_profile_sensor_data)
     node.create_subscription(OccupancyGrid, '/map', grid, qos_profile_sensor_data)
@@ -97,14 +99,15 @@ def run(folder, route):
                 check()
                 if monotonic() >= end:
                     raise TimeoutError(f'{state} wheels={len(wheels)} maps={len(maps)} '
-                                       f'scans={len(scans)} subscribers={publish.get_subscription_count()}')
+                                       f'scans={len(scans)} gyro={len(gyro)} '
+                                       f'subscribers={publish.get_subscription_count()}')
                 rclpy.spin_once(node, timeout_sec=.1)
 
         start('gazebo', 'gzserver', '--verbose', '--seed', '42', '-s',
               'libgazebo_ros_init.so', str(world))
         start('robot', 'ros2', 'run', 'robot_state_publisher', 'robot_state_publisher',
               str(tb / 'urdf/turtlebot3_burger.urdf'), '--ros-args', '-p', 'use_sim_time:=true')
-        wait(lambda: state['last'] and len(scans) > 5 and len(wheels) > 5
+        wait(lambda: state['last'] and len(scans) > 5 and len(wheels) > 5 and len(gyro) > 5
              and publish.get_subscription_count() == 1, 45)
         if dist(state['last'][1:3], [.005-OFFSET[0], -.005-OFFSET[1]]) > .02:
             raise RuntimeError('Check simulated starting point')
@@ -122,6 +125,7 @@ def run(folder, route):
                   'use_sim_time:=true', f'slam_params_file:={params}')
             wait(lambda: bool(maps), 45)
         wheels.clear()
+        gyro.clear()
         state['record'] = True
         try:
             if route == 'evaluation':
@@ -129,6 +133,9 @@ def run(folder, route):
                 info['maps']['early'] = save_grid(folder, 'early', maps[-1])
             wait(lambda: state['stop'] and poses[-1][0] >= state['stop'] + 1_000_000_000, 195)
             state['record'] = False
+            # Wait for a gyro timestamp beyond the last reference pose. Callback
+            # delivery may lag the matching wheel and world messages.
+            wait(lambda: gyro and gyro[-1][0] >= poses[-1][0], 5)
             if route == 'evaluation':
                 prev = maps[-1]
                 wait(lambda: maps[-1] is not prev, 12)
@@ -139,7 +146,9 @@ def run(folder, route):
             write_csv(folder/'world.csv', 't_ns,x_m,y_m,yaw_rad', poses)
             write_csv(folder/'joints.csv', 't_ns,left_rad,right_rad', wheels)
             write_csv(folder/'commands.csv', 't_ns,v_m_s,w_rad_s', commands)
+            write_csv(folder/'imu.csv', 't_ns,wz_rad_s', gyro)
     rows, n = align(wheels, poses)
+    info['gyro'] = gyro_report(gyro, rows)
     write_csv(folder/'aligned.csv', 't_ns,left_rad,right_rad,x_m,y_m,yaw_rad', rows)
     info.update(pairs=len(rows), interpolated_world=n, duration_s=(rows[-1][0]-rows[0][0])/1e9)
     (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')

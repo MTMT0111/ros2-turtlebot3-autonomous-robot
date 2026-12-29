@@ -56,6 +56,21 @@ def align(wheels, poses):
     return rows, interpolated
 
 
+def gyro_report(gyro, aligned):
+    """Inspect the sensor clock independently, without synthesizing missing rates."""
+    if len(gyro) < 2 or not all(isfinite(wz) for _, wz in gyro):
+        raise ValueError('Need at least two finite gyro readings')
+    gaps = [b[0] - a[0] for a, b in zip(gyro, gyro[1:])]
+    if min(gaps) <= 0:
+        raise ValueError('Repeated or reversed gyro timestamps')
+    first, last = aligned[0][0], aligned[-1][0]
+    used = sum(first < t <= last for t, _ in gyro)
+    if not used:
+        raise ValueError('No gyro samples inside the wheel interval')
+    return dict(raw_samples=len(gyro), in_wheel_span=used,
+                max_gap_ns=max(gaps), gaps_over_8ms=sum(d > 8_000_000 for d in gaps))
+
+
 def write_csv(path, header, rows):
     with path.open('x', encoding='utf-8', newline='') as fp:
         writer = csv.writer(fp, lineterminator='\n')

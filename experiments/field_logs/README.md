@@ -20,6 +20,8 @@ This reconstructs all three synchronized CSVs without ROS. [CI](../../.github/wo
 
 ## Repeat the drives
 
+New runs also save the raw simulated IMU z-axis angular velocity in `imu.csv` alongside the wheel logs. The two columns are ROS time in nanoseconds and angular velocity in rad/s. The recorder reports gaps, keeps the original stamps and leaves integration to the replay tool. The original three archived drives above predate gyro capture.
+
 Run [Wheel angles and online maps](../../.github/workflows/field.yml) manually in GitHub Actions. Choose `all` (default) or `validation`. The `field-logs` artifact is retained for 14 days.
 
 Or run this in Bash from the repository root with Docker. Use a fresh output directory for each run.

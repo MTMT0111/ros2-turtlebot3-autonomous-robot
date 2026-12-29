@@ -12,11 +12,23 @@ import unittest
 from unittest.mock import patch
 
 from experiments.field_logs import rebuild
-from experiments.field_logs.record import align, save_grid, steer
+from experiments.field_logs.record import align, gyro_report, save_grid, steer
 from my_robot.map_report import load_map
 
 
 class FieldTests(unittest.TestCase):
+    def test_gyro_windows_preserve_missing_data(self):
+        readings = [(t*1_000_000, .17) for t in (0, 5, 10, 20, 25)]
+        self.assertEqual(gyro_report(readings, [[0], [20_000_000]]),
+                         dict(raw_samples=5, in_wheel_span=3, max_gap_ns=10_000_000,
+                              gaps_over_8ms=1))
+
+    def test_gyro_clock_and_measurement_checks(self):
+        for readings in ([], [(1, 0.), (1, 0.)], [(1, 0.), (2, float('nan'))],
+                         [(51, 0.), (52, 0.)]):
+            with self.assertRaises(ValueError):
+                gyro_report(readings, [[0], [50]])
+
     def test_archive_rebuild_matches_original_files_without_site_packages(self):
         expected = {
             'calibration.csv': 'd04d24689ed89076335c7fcf02f440730e3792c15476180699b799e5252ff678',
