@@ -1,5 +1,7 @@
 # Wheel angles and online maps
 
+**[Paired exploration](pairs/)** compares six live SLAM drives with equal planned distances in each pair. [Replay both strategies](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/live-player.zip) or inspect the [measured distances and area changes](../../docs/live-pairs.csv). The older single exploration run and fixed odometry drives below have separate recordings.
+
 Three headless Gazebo Classic drives in the nine-pillar world. Replay the wheel traces in [Odom Drift Lab](https://github.com/MTMT0111/odom-drift-lab) and the two evaluation grids in [SLAM Map Diff](https://github.com/MTMT0111/slam-map-diff).
 
 | Route | Aligned samples | Simulation span | Run | Recorder |

@@ -32,6 +32,17 @@ jobs:
           python3 -m unittest discover -s test -p 'test_captures.py' -v
           python3 -m unittest discover -s test -p 'test_field_logs.py' -v
           python3 -m unittest discover -s test -p 'test_explore.py' -v
+          python3 -m unittest discover -s test -p 'test_paired.py' -v
+          python3 -m unittest discover -s test -p 'test_replay_pairs.py' -v
+          python3 -m experiments.field_logs.replay_pairs --csv /tmp/live-pairs.csv --svg /tmp/live-pairs.svg
+          diff -q docs/live-pairs.csv /tmp/live-pairs.csv
+          diff -q docs/live-pairs.svg /tmp/live-pairs.svg
+          python3 -m experiments.field_logs.player /tmp/live-player.zip
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('/tmp/live-player.zip') as generated, ZipFile('docs/live-player.zip') as published:
+              assert generated.read('live.html') == published.read('live.html')
+          PY
           python3 -m experiments.field_logs.figure /tmp/exploration.svg
           diff -q docs/exploration.svg /tmp/exploration.svg
           python3 -m experiments.gazebo.comparison experiments/gazebo/captures /tmp/endpoint-errors.svg

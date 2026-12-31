@@ -1,6 +1,25 @@
-# TurtleBot3 · How close is a successful Nav2 arrival?
+# TurtleBot3 · Mapping and navigation in Gazebo
 
 [![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
+
+**How much of the map can a robot uncover per metre?** In three paired Gazebo trials, picking a viewpoint by how many unknown boundary cells it could see added more known area per metre than choosing by heading. The median difference was **+0.67 m²/m**. The viewpoint strategy took longer in two pairs.
+
+**[Download the offline player](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/live-player.zip)** · [Six drives in CSV](docs/live-pairs.csv) · [Maps and raw trajectories](experiments/field_logs/pairs/) · [Gazebo run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52935168686)
+
+![World trajectories in three paired Gazebo trials. Net known area per metre was 1.17 vs 0.79, 1.60 vs 0.66 and 1.68 vs 1.01.](docs/live-pairs.svg)
+
+Extract the ZIP and open `live.html`. For **seed 42**, jump to the heading control’s **Finish** at 82.96 s. The other drive is still moving. At 99.98 s it finishes with 5.305 m² added, against 3.640 m² for the control.
+
+Each pair started at the same spawn and followed two fixed waypoints. After that, the control matched the two planned grid distances on its own live maps. Actual travel differed by up to 12.2 cm. Initial map coverage also varied. All three controls approached the same wall, limiting what this comparison says about other layouts and policies.
+
+Rebuild the results with Python 3.10+ and its standard library. Use new output filenames.
+
+```bash
+python -m experiments.field_logs.replay_pairs --csv results.csv --svg routes.svg
+python -m experiments.field_logs.player live.html
+```
+
+## How close is a successful Nav2 arrival?
 
 **Nav2 reported success on all 18 drives.** In 8 of the 12 drives using AMCL, the world-referenced position at action return was more than 3 cm from the target. The six fixed-alignment controls all finished within 3 cm.
 
@@ -45,7 +64,7 @@ On a separate Gazebo circuit, SLAM Toolbox marked **2,900 more cells** as known 
 ## Two ways to reuse the logs and map
 
 - [Robot Sensor Fusion](https://github.com/MTMT0111/robot-sensor-fusion) uses a [separate capture](experiments/field_logs/#wheel-and-gyro-replay). On that circuit, losing gyro data for ten seconds in replay increased the filter's XY RMSE from 8.04 cm to 1.46 m.
-- [Multi-robot task allocation](https://github.com/MTMT0111/multi-robot-task-allocation) turns the original trinary map into a service grid. In a synthetic three-robot schedule, returning to base took 68 seconds for the last robot versus 98 seconds under nearest-first assignment. This is a planning comparison with no inter-robot collision model.
+- [Multi-robot task allocation](https://github.com/MTMT0111/multi-robot-task-allocation) turns the original trinary map into a service grid and replays three simulated robots moving through it. Compare completion times and the closest pass under different coordination rules.
 
 ## How were the targets chosen?
 
@@ -145,7 +164,5 @@ Target environment: Ubuntu 22.04, ROS 2 Humble, Gazebo Classic and TurtleBot3 Bu
 For a **separate** reactive driving trial, run `ros2 run my_robot avoid_obstacle` with Gazebo alone. Use one velocity publisher at a time. The controller assumes a forward-aligned scan frame and makes local decisions without a planner.
 
 TurtleBot3 provides the simulated platform. Cartographer builds the map and Nav2 handles localization and planning. This package supplies the [launch files](launch/), [laser controller](my_robot/avoid_obstacle.py), map analysis and [ROS integration checks](.github/workflows/ros.yml).
-
-**Next experiment** · Compare the chosen viewpoints with equal-distance control routes across repeated simulations.
 
 [Related project · coordinating two rovers in LCOS-R](https://github.com/MTMT0111/lcosr-lunar-construction-system)

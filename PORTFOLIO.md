@@ -1,6 +1,25 @@
-# 单车实验笔记 · Nav2 报告成功时，车离目标还有多远？
+# TurtleBot3 单车实验笔记 · 在线建图与导航
 
 [English](README.md) · [运行指南](docs/environment.md) · [Humble 验证日志](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/49080158455)
+
+**每走一米，小车能多探明多少区域？** 在三组 Gazebo 配对仿真中，优先选择能看到更多未知边界格的地点，每米新增的已知面积都高于按当前朝向选点的对照组。三组差值的中位数为 **+0.67 平方米/米**。其中两组边界选点耗时更长。
+
+**[下载离线回放](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/live-player.zip)** · [六趟结果](docs/live-pairs.csv) · [地图和原始轨迹](experiments/field_logs/pairs/) · [Gazebo 运行记录](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52935168686)
+
+![三次仿真中蓝色实线代表边界选点，橙色虚线代表朝向对照。每米新增已知面积分别为 1.17 对 0.79、1.60 对 0.66、1.68 对 1.01 平方米。](docs/live-pairs.svg)
+
+解压并打开 `live.html`，点右上角的“中文”。选种子 **42**，点击朝向对照下的“终点”，时间轴会跳到 82.96 秒。此时另一辆车仍在行驶。到 99.98 秒，它一共探明了 5.305 平方米，对照组为 3.640 平方米。
+
+每组两次仿真使用同一起点和前两个固定目标。随后边界策略连续选两站，对照组在自己的实时地图上逐段匹配相同网格步数，选择沿当前朝向投影最大的可达点。实测里程最多相差约 12.2 厘米，起始地图最多相差 160 个已知格。三次对照都走到了同一侧墙边，第二段只能选到车头后方的目标。这组结果仅适用于该仿真场景与对照规则。
+
+在仓库根目录用 Python 3.10 以上版本的标准库复算。请使用新文件名。
+
+```bash
+python -m experiments.field_logs.replay_pairs --csv results.csv --svg routes.svg
+python -m experiments.field_logs.player live.html
+```
+
+## Nav2 报告成功时，车离目标还有多远？
 
 在同一张九柱地图上固定三个目标，每种定位条件各跑两轮。18 次动作均返回成功。将动作结束时的仿真参考位置与目标比较，固定变换组有 0/6 次超过 3 厘米，AMCL 初值中心对准起点组有 3/6 次，初值偏移组有 5/6 次。
 
@@ -40,7 +59,7 @@
 
 两次网格路径分别为 2.20 米和 2.00 米。将目标格原中心坐标投到下一张地图，13 格和 19 格均转为空闲。第二段地图原点偏移约 7.95 毫米，复查使用实际坐标。已知格从 5,721 增至 8,200，净增约 6.20 平方米，包含沿途观测和地图外扩的部分。
 
-这是一次使用仿真世界里程计和独立航点控制器的试验。没有等距离对照组，不能把全部变化归功于选点算法。[地图与行驶记录](experiments/field_logs/online/) · [复现步骤](experiments/field_logs/#explore-from-live-maps)
+这次早期试验使用仿真世界里程计和独立航点控制器。等网格距离对照来自后续的六次独立仿真。[早期地图与行驶记录](experiments/field_logs/online/) · [复现步骤](experiments/field_logs/#explore-from-live-maps)
 
 ## 在线建图时，已知区域增加了多少？
 
@@ -51,7 +70,7 @@
 ## 如何复用传感器记录和地图？
 
 - [轮速与陀螺仪融合](https://github.com/MTMT0111/robot-sensor-fusion/blob/main/README.zh-CN.md)使用[另一次采集](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52580789175)的 12,325 对轮角与位姿。环线回放人为去掉第 10 至 20 秒的角速度后，滤波的位置均方根误差从 8.04 厘米增至 1.46 米。
-- [多车任务分配](https://github.com/MTMT0111/multi-robot-task-allocation/blob/main/README.zh-CN.md)用同一张保存地图安排三台车完成七项合成任务。最晚返场时间从 98 秒降至 68 秒，车队多走了 2.4 米。模型未检查车间碰撞。
+- [多车任务分配](https://github.com/MTMT0111/multi-robot-task-allocation/blob/main/README.zh-CN.md)用同一张保存地图安排三台车完成任务，并回放不同协调方式下的仿真轨迹，比较完成时间和车间最小间隙。
 
 ## 为什么地图上的未知区域消失了？
 

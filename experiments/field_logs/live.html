@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurtleBot3 · Live map replay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f7;color:#113246;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1190px,95%);margin:22px auto}
+header,.row,.controls,.stats,.routes,.pills,.stops{display:flex;gap:12px;align-items:center}
+header,.row{justify-content:space-between}
+header{margin-bottom:18px;flex-wrap:wrap}
+small,.label{font-size:13px;color:#496170}
+small{color:#066351;font-weight:750;letter-spacing:.11em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,37px);letter-spacing:-.035em}
+h2{font-size:21px;color:var(--ink)}
+button,select{font:inherit;font-weight:600;border-radius:7px;border:1px solid #b0c5d1;color:#133953;
+ background:#fff;cursor:pointer;padding:7px 13px;min-height:39px}
+button:hover,select:hover{border-color:#326b8b}
+button[aria-pressed=true],#play{background:#14384c;color:white;border-color:#14384c}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #138981;outline-offset:3px}
+.pills{gap:5px;flex-wrap:wrap}
+#lang{margin-left:10px;font-weight:500}
+.controls{padding:14px 16px;background:white;border:1px solid #d1dfe6;border-radius:12px;flex-wrap:wrap}
+#play{min-width:96px}
+input{accent-color:#12675b;cursor:pointer;flex:1;min-width:120px}
+output{min-width:137px;text-align:right}
+.routes{align-items:stretch;gap:18px;margin-top:18px}
+article{background:#fff;flex:1;min-width:0;border-radius:12px;padding:17px;border:1px solid #d1dfe6;
+ border-top:4px solid var(--ink)}
+.track{display:block;width:100%;margin:10px 0 7px;background:#ebf0f3;border:1px solid #d5e1e8}
+.clock{font-weight:650;font-size:15px}
+.stops{justify-content:space-between;gap:6px}
+.stops button{font-size:13px;flex:1;padding:5px 2px;color:var(--ink);white-space:nowrap}
+.stops .active{box-shadow:inset 0 -3px var(--ink)}
+.stats{margin-top:15px;gap:18px;border-top:1px solid #dfebef;padding-top:14px}
+.snapshot{width:28%;height:auto;background:#d7e2e8;image-rendering:pixelated}
+.details{flex:1;min-width:0}
+.details .row{gap:5px;flex-wrap:wrap}
+.metric{margin:4px 0 7px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.metric strong{font-size:clamp(21px,2vw,29px);color:var(--ink)}
+.more{font-size:14px;color:#3e5a69}
+footer{font-size:14px;line-height:1.55;color:#395567;margin:14px 2px}
+@media(max-width:860px){main{max-width:620px;margin-top:10px}.routes{flex-direction:column}
+ .controls{position:sticky;z-index:1;top:0;gap:7px;padding:10px}input{order:5;flex-basis:100%}
+ output{margin-left:auto;min-width:0;font-size:14px}.stats{gap:11px}article{padding:12px}}
+@media(max-width:455px){button,select{padding:6px 8px}#play{min-width:70px}.label{font-size:12px}
+ h2{font-size:18px}.row{gap:5px}.clock{font-size:13px}.metric{gap:4px}.more{font-size:13px}}
+</style>
+<main>
+  <header>
+    <div><small>TURTLEBOT3 &nbsp; / &nbsp; GAZEBO &nbsp; / &nbsp; SLAM TOOLBOX</small><h1 id="title"></h1></div>
+    <div class="pills"><span class="label" id="seedlabel"></span>
+      <button data-seed="42">42</button><button data-seed="314">314</button>
+      <button data-seed="2026">2026</button><button id="lang"></button>
+    </div>
+  </header>
+  <div class="controls">
+    <button id="play"></button><button id="reset"></button>
+    <input type="range" id="time" min="0" step=".02" value="0">
+    <output id="clock" for="time"></output>
+    <select id="speed"><option value="1">1×</option><option value="4">4×</option>
+      <option value="8" selected>8×</option><option value="16">16×</option></select>
+  </div>
+  <section class="routes"></section>
+  <footer><p id="legend"></p><p id="method"></p></footer>
+</main>
+<template id="panel">
+  <article>
+    <div class="row"><h2></h2><span class="clock"></span></div>
+    <canvas class="track" width="1120" height="694"></canvas>
+    <div class="stops"></div>
+    <div class="stats">
+      <canvas class="snapshot"></canvas>
+      <div class="details">
+        <div class="row"><b class="which"></b><span class="label stamp"></span></div>
+        <div class="metric"><strong></strong><span class="more area"></span></div>
+        <div class="more count"></div>
+      </div>
+    </div>
+  </article>
+</template>
+<script>
+"use strict";
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const colors=['#075bb7','#b94712'];
+let seed='42', time=0, duration=0, playing=false, last=0, zh=false;
+const tr=(en,cn)=>zh?cn:en;
+const cards=colors.map(color=>{
+  const panel=$('panel').content.firstElementChild.cloneNode(true);
+  panel.style.setProperty('--ink',color);
+  document.querySelector('.routes').append(panel);
+  return panel;
+});
+function raster(map){
+  const canvas=document.createElement('canvas');
+  canvas.width=map.w;canvas.height=map.h;
+  const c=canvas.getContext('2d');
+  for(let i=0;i<map.pixels.length;i++){
+    c.fillStyle={'.':'#ffffff','#':'#526c7c','?':'#d7e2e8'}[map.pixels[i]];
+    c.fillRect(i%map.w,map.h-1-Math.floor(i/map.w),1,1);
+  }
+  return canvas;
+}
+function prepare(d,i){
+  const panel=cards[i], bar=panel.querySelector('.stops');
+  bar.replaceChildren();
+  d.maps.forEach((map,k)=>{
+    if(!map.image) map.image=raster(map);
+    const b=document.createElement('button');
+    b.textContent=[tr('Start','起点'),tr('Stop 1','中途'),tr('Finish','终点')][k]+' · '+map.at.toFixed(2)+' s';
+    b.onclick=()=>seek(map.at);
+    bar.append(b);
+  });
+  panel.querySelector('h2').textContent=i?tr('Heading control','朝向对照'):tr('Frontier view','边界选点');
+  panel.querySelector('.track').ariaLabel=tr('Measured path over initial map','首张地图与实测轨迹');
+  panel.querySelector('.snapshot').ariaLabel=tr('Latest SLAM grid','最新 SLAM 快照');
+  panel.dataset.snapshot='';
+}
+function sample(points,elapsed){
+  let lo=0, hi=points.length;
+  while(lo+1<hi){
+    const m=(lo+hi)>>1;
+    if(points[m][0]<=Math.floor(elapsed*1000+.0001)) lo=m; else hi=m;
+  }
+  return lo;
+}
+function draw(d,i){
+  const panel=cards[i], q=key=>panel.querySelector('.'+key);
+  const points=d.points, n=sample(points,time), p=points[n], color=colors[i];
+  const c=q('track').getContext('2d');
+  const X=x=>560+211*x,Y=y=>585-211*y;
+  c.fillStyle='#d7e2e8';c.fillRect(0,0,1120,694);
+  const m=d.maps[0];
+  c.save();c.translate(X(d.corner[0]),Y(d.corner[1]));c.rotate(d.rotation);
+  c.imageSmoothingEnabled=false;c.drawImage(m.image,0,0,m.w*211*.05,m.h*211*.05);c.restore();
+  c.beginPath();
+  for(let k=0;k<=n;k++) c.lineTo(X(points[k][1]/1e4),Y(points[k][2]/1e4));
+  c.strokeStyle=color;c.lineWidth=9;c.lineJoin='round';c.lineCap='round';c.stroke();
+  function dot(pt,fill){
+    c.beginPath();c.arc(X(pt[1]/1e4),Y(pt[2]/1e4),11,0,2*Math.PI);
+    c.fillStyle=fill;c.fill();c.lineWidth=5;c.strokeStyle=color;c.stroke();
+  }
+  dot(points[0],'#fff');
+  if(time>=d.maps[1].at) dot(points[sample(points,d.maps[1].at)],'#fff');
+  c.save();c.translate(X(p[1]/1e4),Y(p[2]/1e4));c.rotate(-p[3]/1e4);
+  c.beginPath();c.moveTo(26,0);c.lineTo(-17,-17);c.lineTo(-11,0);c.lineTo(-17,17);
+  c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=5;c.stroke();c.restore();
+  c.fillStyle='#fff';c.fillRect(19,615,326,58);c.fillStyle='#153649';c.fillRect(36,642,211,5);
+  c.font='bold 28px system-ui';c.fillText('1 m',262,654);
+  q('clock').textContent=(p[0]/1000).toFixed(2)+' s  ·  '+(p[4]/1e4).toFixed(2)+' m';
+  const k=time>=d.maps[2].at?2:time>=d.maps[1].at?1:0;
+  if(panel.dataset.snapshot===String(k)) return;
+  panel.dataset.snapshot=k;
+  const map=d.maps[k], target=q('snapshot');
+  target.width=map.w;target.height=map.h;
+  target.getContext('2d').drawImage(map.image,0,0);
+  [...q('stops').children].forEach((b,j)=>b.classList.toggle('active',j===k));
+  q('which').textContent=tr('Map ','地图 ')+k+' / 2';
+  q('stamp').textContent=tr('Sim stamp ','仿真时间 ')+map.stamp.toFixed(3)+' s';
+  q('metric').querySelector('strong').textContent=(k?d.rates[k].toFixed(2):'—')+' m²/m';
+  const area=(map.known-m.known)/400;
+  q('area').textContent=(area>=0?'+':'')+area.toFixed(4)+' m²';
+  q('count').textContent=map.known.toLocaleString('en-US')+tr(' known cells',' 个已知格');
+}
+function refresh(){
+  $('time').value=time;
+  $('clock').value=time.toFixed(2)+' / '+duration.toFixed(2)+' s';
+  $('play').textContent=playing?tr('Pause','暂停'):time>=duration?tr('Replay','重播'):tr('Play','播放');
+  data[seed].forEach(draw);
+}
+function seek(t){playing=false;time=t;refresh()}
+function update(){
+  document.documentElement.lang=zh?'zh-CN':'en';
+  $('lang').textContent=zh?'English':'中文';
+  $('title').textContent=tr('Two ways to explore','两种在线选点策略');
+  $('seedlabel').textContent=tr('Seed','种子');
+  $('reset').textContent=tr('Reset','复位');
+  $('time').ariaLabel=tr('Elapsed simulation seconds','经过的仿真秒数');
+  $('speed').ariaLabel=tr('Playback speed','回放倍速');
+  const steps=data[seed][0].steps.join(' + ');
+  $('legend').textContent=tr('Both drives planned '+steps+' grid steps. The arrow follows world poses at 50 Hz on each initial map. The shorter drive holds at the finish.',
+    '两趟都计划走 '+steps+' 格。箭头在各自首张地图上显示 50 Hz 世界位姿。提前结束的一趟停在终点。');
+  $('method').textContent=tr('Jump to any stop with the buttons under each path. Small maps and net area per metre update at stops only. Map stamps use each simulation’s clock.',
+    '点击轨迹下的按钮可跳到任一站。小地图和每米净增面积只在停稳后更新。地图时间戳来自各自的仿真时钟。');
+  for(const b of document.querySelectorAll('[data-seed]')) b.setAttribute('aria-pressed',b.dataset.seed===seed);
+  duration=Math.max(...data[seed].map(d=>d.maps[2].at));
+  $('time').max=duration;
+  data[seed].forEach(prepare);
+}
+function frame(now){
+  if(!playing) return;
+  time=Math.min(duration,time+(now-last)*Number($('speed').value)/1000);
+  last=now;
+  if(time>=duration) playing=false;
+  refresh();
+  if(playing) requestAnimationFrame(frame);
+}
+$('play').onclick=()=>{
+  if(playing){seek(time);return}
+  if(time>=duration) time=0;
+  playing=true;last=performance.now();refresh();requestAnimationFrame(frame);
+};
+$('time').oninput=()=>seek(Number($('time').value));
+$('reset').onclick=()=>seek(0);
+$('lang').onclick=()=>{zh=!zh;update();refresh()};
+for(const b of document.querySelectorAll('[data-seed]')){
+  b.onclick=()=>{seed=b.dataset.seed;update();seek(duration)};
+}
+update();seek(duration);
+</script>
+</html>
