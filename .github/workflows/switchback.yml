@@ -1,0 +1,48 @@
+name: Switchback holdout drives
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [701, 702, 703]
+    runs-on: ubuntu-latest
+    container: ros:humble-ros-base-jammy
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check steering and completeness
+        run: python3 -m unittest discover -s test -p test_switchback.py -v
+      - name: Install the Gazebo and TurtleBot3 packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo \
+            ros-humble-rmw-cyclonedds-cpp ros-humble-robot-state-publisher
+      - name: Capture a fixed route in a fresh nine-pillar world
+        run: |
+          source /opt/ros/humble/setup.bash
+          source /usr/share/gazebo/setup.sh
+          export GAZEBO_MODEL_PATH="$(ros2 pkg prefix --share turtlebot3_gazebo)/models:${GAZEBO_MODEL_PATH:-}"
+          export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11477
+          export TURTLEBOT3_MODEL=burger GAZEBO_MODEL_DATABASE_URI="" ALSOFT_DRIVERS=null
+          export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+          export CYCLONEDDS_URI='<CycloneDDS><Domain Id="any"><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>32</MaxAutoParticipantIndex></Discovery></Domain></CycloneDDS>'
+          python3 -u -m experiments.field_logs.switchback trial --capture ${{ matrix.seed }}
+          dpkg-query -W 'ros-humble-*' 'gazebo*' > trial/packages.tsv
+      - name: Keep the raw and aligned streams
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: switchback-${{ matrix.seed }}
+          path: trial/
+          retention-days: 14
