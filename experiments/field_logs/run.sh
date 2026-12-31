@@ -22,13 +22,14 @@ case "${2:-all}" in
   validation) routes=(validation) ;;
   explore) routes=(explore) ;;
   paired) routes=(gain distance) ;;
-  *) echo 'Choose all, validation, explore or paired' >&2; exit 2 ;;
+  timed) routes=(frontier random) ;;
+  *) echo 'Choose all, validation, explore, paired or timed' >&2; exit 2 ;;
 esac
 for route in "${routes[@]}"; do
   i=$((i+1))
   export ROS_DOMAIN_ID=$((73+i))
   export GAZEBO_MASTER_URI="http://127.0.0.1:$((11453+i))"
-  if [[ ${2:-all} == paired ]]; then
+  if [[ ${2:-all} == paired || ${2:-all} == timed ]]; then
     python3 -m experiments.field_logs.capture "$out/$route" "$route" "${3:?provide seed}" \
       2>&1 | tee "$out/$route.log"
   else

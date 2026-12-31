@@ -25,6 +25,7 @@ from experiments.gazebo.scene import make_world, OFFSET
 from .record import ROUTES, align, gyro_report, save_grid, steer, write_csv
 from .explore import pick, measure
 from .paired import SEEDS, STRATEGIES, measurements, pick_distance, step_budget
+from . import timed
 from my_robot.map_report import load_map
 
 
@@ -35,6 +36,9 @@ def stamp(msg):
 def run(folder, route, seed=42):
     folder.mkdir()
     paired = route in STRATEGIES
+    fixed_time = route in timed.POLICIES
+    if fixed_time and seed not in timed.SEEDS:
+        raise ValueError('Unexpected timed trial seed')
     if paired and seed not in SEEDS:
         raise ValueError('Unexpected simulation seed')
     if route == 'distance':
@@ -45,6 +49,8 @@ def run(folder, route, seed=42):
     make_world(tb, [.005, -.005], world)
     topic = '/sim_' + uuid4().hex + '/cmd_vel'
     tree = ET.parse(world)
+    if fixed_time:
+        timed.partitions(tree.find('world'))
     for plugin in tree.findall('.//plugin'):
         if plugin.get('name') in ('turtlebot3_diff_drive', 'turtlebot3_joint_state'):
             plugin.find('update_rate').text = '50'
@@ -57,10 +63,12 @@ def run(folder, route, seed=42):
     poses, wheels, commands, gyro = [], [], [], []
     maps, scans = [], []
     state = {'record': False, 'last': None, 'goal': 0, 'stop': None}
-    adaptive = route == 'explore' or paired
+    adaptive = route == 'explore' or paired or fixed_time
     goals = ROUTES['evaluation'][:2] if adaptive else ROUTES[route]
+    if fixed_time:
+        goals = timed.WARMUP.copy()
     info = dict(route=route, targets=goals, reached=[], maps={})
-    if paired:
+    if paired or fixed_time:
         info.update(seed=seed, status='incomplete')
 
     def odom(msg):
@@ -74,7 +82,7 @@ def run(folder, route, seed=42):
         poses.append(row)
         i = state['goal']
         speed = (0., 0.)
-        if i < len(goals):
+        if i < len(goals) and ('deadline' not in state or row[0] < state['deadline']):
             speed = steer(row[1:], goals[i])
             if speed is None:
                 info['reached'].append(row)
@@ -96,7 +104,7 @@ def run(folder, route, seed=42):
 
     def grid(msg):
         if msg.info.width and msg.info.height:
-            maps[:] = [msg]
+            maps[:] = [*maps[-3:], msg] if fixed_time else [msg]
 
     def update_transform(msg):
         for t in msg.transforms:
@@ -110,7 +118,7 @@ def run(folder, route, seed=42):
 
     # Keep world poses queued while the selector computes a path at rest.
     odom_qos = (QoSProfile(depth=256, reliability=ReliabilityPolicy.BEST_EFFORT)
-                if paired else qos_profile_sensor_data)
+                if paired or fixed_time else qos_profile_sensor_data)
     node.create_subscription(Odometry, '/odom', odom, odom_qos)
     node.create_subscription(JointState, '/joint_states', encoders, qos_profile_sensor_data)
     node.create_subscription(Imu, '/imu', lambda msg: gyro.append(
@@ -161,7 +169,9 @@ def run(folder, route, seed=42):
                 return state['stop'] and poses[-1][0] >= state['stop'] + 1_000_000_000
 
             wait(stopped, 195)
-            if adaptive:
+            if fixed_time:
+                timed.timed_drive(folder, info, maps, state, goals, wait, stopped)
+            elif adaptive:
                 info['legs'] = []
                 previous = None
                 # Observe a fresh update at rest. Every new plan uses only the
@@ -212,12 +222,15 @@ def run(folder, route, seed=42):
             write_csv(folder/'joints.csv', 't_ns,left_rad,right_rad', wheels)
             write_csv(folder/'commands.csv', 't_ns,v_m_s,w_rad_s', commands)
             write_csv(folder/'imu.csv', 't_ns,wz_rad_s', gyro)
-            if paired:
+            if paired or fixed_time:
                 (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')
     if adaptive:
         # Planning while stationary can interrupt high-rate sensor collection.
         # This experiment scores maps, not continuous wheel integration.
-        if paired:
+        if fixed_time:
+            info.update(status='complete', metrics=timed.measure(info, poses))
+            print('Timed result', route, seed, info['metrics'], flush=True)
+        elif paired:
             metrics = measurements(info, poses)
             info.update(status='complete', metrics=metrics)
             if route == 'gain':
@@ -245,11 +258,11 @@ if __name__ == '__main__':
     rclpy.init(args=[])
     folder = Path(sys.argv[1]).resolve()
     route = sys.argv[2]
-    seed = int(sys.argv[3]) if route in STRATEGIES else 42
+    seed = int(sys.argv[3]) if route in STRATEGIES + timed.POLICIES else 42
     try:
         run(folder, route, seed)
     except Exception as exc:
-        if route in STRATEGIES and folder.is_dir():
+        if route in STRATEGIES + timed.POLICIES and folder.is_dir():
             with (folder/'failure.json').open('x') as fp:
                 print(json.dumps(dict(seed=seed, route=route, error=type(exc).__name__,
                                       reason=str(exc))), file=fp)
