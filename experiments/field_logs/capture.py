@@ -14,7 +14,7 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry, OccupancyGrid
 import rclpy
 from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import Imu, JointState, LaserScan
 from tf2_msgs.msg import TFMessage
 import yaml
@@ -24,6 +24,7 @@ from experiments.gazebo.processes import processes
 from experiments.gazebo.scene import make_world, OFFSET
 from .record import ROUTES, align, gyro_report, save_grid, steer, write_csv
 from .explore import pick, measure
+from .paired import SEEDS, STRATEGIES, measurements, pick_distance, step_budget
 from my_robot.map_report import load_map
 
 
@@ -31,8 +32,14 @@ def stamp(msg):
     return msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
 
 
-def run(folder, route):
+def run(folder, route, seed=42):
     folder.mkdir()
+    paired = route in STRATEGIES
+    if paired and seed not in SEEDS:
+        raise ValueError('Unexpected simulation seed')
+    if route == 'distance':
+        budget = json.loads((folder.parent/'budget.json').read_text(encoding='utf8'))
+        steps = step_budget(budget, seed)
     tb = Path(get_package_share_directory('turtlebot3_gazebo'))
     world = folder / 'field.world'
     make_world(tb, [.005, -.005], world)
@@ -50,9 +57,11 @@ def run(folder, route):
     poses, wheels, commands, gyro = [], [], [], []
     maps, scans = [], []
     state = {'record': False, 'last': None, 'goal': 0, 'stop': None}
-    adaptive = route == 'explore'
+    adaptive = route == 'explore' or paired
     goals = ROUTES['evaluation'][:2] if adaptive else ROUTES[route]
     info = dict(route=route, targets=goals, reached=[], maps={})
+    if paired:
+        info.update(seed=seed, status='incomplete')
 
     def odom(msg):
         if msg.header.frame_id != 'odom':
@@ -99,7 +108,10 @@ def run(folder, route):
     if adaptive:
         node.create_subscription(TFMessage, '/tf', update_transform, qos_profile_sensor_data)
 
-    node.create_subscription(Odometry, '/odom', odom, qos_profile_sensor_data)
+    # Keep world poses queued while the selector computes a path at rest.
+    odom_qos = (QoSProfile(depth=256, reliability=ReliabilityPolicy.BEST_EFFORT)
+                if paired else qos_profile_sensor_data)
+    node.create_subscription(Odometry, '/odom', odom, odom_qos)
     node.create_subscription(JointState, '/joint_states', encoders, qos_profile_sensor_data)
     node.create_subscription(Imu, '/imu', lambda msg: gyro.append(
         [stamp(msg), msg.angular_velocity.z]), qos_profile_sensor_data)
@@ -117,7 +129,7 @@ def run(folder, route):
                                        f'subscribers={publish.get_subscription_count()}')
                 rclpy.spin_once(node, timeout_sec=.1)
 
-        start('gazebo', 'gzserver', '--verbose', '--seed', '42', '-s',
+        start('gazebo', 'gzserver', '--verbose', '--seed', str(seed), '-s',
               'libgazebo_ros_init.so', str(world))
         start('robot', 'ros2', 'run', 'robot_state_publisher', 'robot_state_publisher',
               str(tb / 'urdf/turtlebot3_burger.urdf'), '--ros-args', '-p', 'use_sim_time:=true')
@@ -161,6 +173,8 @@ def run(folder, route):
                     meta = save_grid(folder, name, maps[-1])
                     info['maps'][name] = meta
                     current = load_map(folder / (name + '.yaml'))
+                    if paired:
+                        meta['resolution_m'] = current.resolution
                     if previous is not None:
                         last = info['legs'][-1]
                         last['end'] = state['last']
@@ -169,7 +183,10 @@ def run(folder, route):
                     print('Exploration stop', k, meta, flush=True)
                     if k == 2:
                         break
-                    proposal = pick(current, state['last'][1:3], state['transform'])
+                    if route == 'distance':
+                        proposal = pick_distance(current, state['last'][1:], state['transform'], steps[k])
+                    else:
+                        proposal = pick(current, state['last'][1:3], state['transform'])
                     if proposal is None:
                         info['reason'] = 'No further move selected in budget'
                         break
@@ -195,9 +212,20 @@ def run(folder, route):
             write_csv(folder/'joints.csv', 't_ns,left_rad,right_rad', wheels)
             write_csv(folder/'commands.csv', 't_ns,v_m_s,w_rad_s', commands)
             write_csv(folder/'imu.csv', 't_ns,wz_rad_s', gyro)
+            if paired:
+                (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')
     if adaptive:
         # Planning while stationary can interrupt high-rate sensor collection.
         # This experiment scores maps, not continuous wheel integration.
+        if paired:
+            metrics = measurements(info, poses)
+            info.update(status='complete', metrics=metrics)
+            if route == 'gain':
+                budget = dict(seed=seed, steps=[r['grid_steps'] for r in metrics['legs']])
+                step_budget(budget, seed)
+                with (folder.parent/'budget.json').open('x') as fp:
+                    print(json.dumps(budget), file=fp)
+            print('Measured', route, seed, metrics, flush=True)
         (folder/'summary.json').write_text(json.dumps(info, indent=2) + '\n')
         print('Exploration complete', len(info['legs']), flush=True)
         node.destroy_node()
@@ -215,7 +243,16 @@ if __name__ == '__main__':
     if os.getenv('ROS_LOCALHOST_ONLY') != '1' or os.getenv('ROS_DOMAIN_ID') not in ('74', '75', '76'):
         raise SystemExit('Use the simulation-only runner')
     rclpy.init(args=[])
+    folder = Path(sys.argv[1]).resolve()
+    route = sys.argv[2]
+    seed = int(sys.argv[3]) if route in STRATEGIES else 42
     try:
-        run(Path(sys.argv[1]).resolve(), sys.argv[2])
+        run(folder, route, seed)
+    except Exception as exc:
+        if route in STRATEGIES and folder.is_dir():
+            with (folder/'failure.json').open('x') as fp:
+                print(json.dumps(dict(seed=seed, route=route, error=type(exc).__name__,
+                                      reason=str(exc))), file=fp)
+        raise
     finally:
         rclpy.try_shutdown()
