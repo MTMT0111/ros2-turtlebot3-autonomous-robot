@@ -2,7 +2,25 @@
 
 [![Laser and map](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml/badge.svg)](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)  [中文实验笔记](PORTFOLIO.md) · [Build and run](#run-in-gazebo) · [ROS test runs](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/workflows/ros.yml)
 
-**How much of the map can a robot uncover per metre?** In three paired Gazebo trials, picking a viewpoint by how many unknown boundary cells it could see added more known area per metre than choosing by heading. The median difference was **+0.67 m²/m**. The viewpoint strategy took longer in two pairs.
+**Can the robot map more in 60 seconds by looking for the edge of the unknown?** In a Gazebo world with staggered corridors, frontier selection added more known area than random reachable goals in **two of three pairs**. On seed **2026** it added more area per metre but finished **1.1925 m² behind** on the clock.
+
+**[Download the 60 s replay](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/timed-player.zip)** · [Six drives in CSV](docs/timed.csv) · [Maps, logs and method](experiments/field_logs/corridors/) · [Gazebo run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/53016742675)
+
+![World trajectories over 60 seconds in three pairs. The frontier policy gained 2.36 and 2.81 square metres over random goals on seeds 42 and 314. It fell 1.19 square metres short on seed 2026.](docs/timed.svg)
+
+Open `timed.html` from the ZIP, choose **2026** and jump to **60.00 s**. The frontier drive reached only 18 of the 28 waypoints on its first plan. It spent **46.60 s** commanding turns in place, compared with **34.92 s** for random selection. Dashed lines in the player show the current plan. The maps update at decisions and at the cutoff.
+
+After the same two approach waypoints, each run had 60 simulated seconds, including planning stops and turns. Both policies chose from reachable cells on their own live maps, with 20 cm planning clearance and 1–2.5 m grid paths. All six runs ended mid-plan. Net area counts changes in known SLAM cells, including map revisions. Each seed has just one pair.
+
+Rebuild all three files offline with Python 3.10+ and fresh filenames.
+
+```bash
+python -m experiments.field_logs.replay_timed --csv timed.csv --svg timed.svg --zip timed.zip
+```
+
+## What changes when we match planned distance?
+
+In the nine-pillar world, picking a viewpoint by how many unknown boundary cells it could see added more known area per metre than choosing by heading in all three pairs. The median difference was **+0.67 m²/m**. The viewpoint strategy took longer in two pairs.
 
 **[Download the offline player](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/live-player.zip)** · [Six drives in CSV](docs/live-pairs.csv) · [Maps and raw trajectories](experiments/field_logs/pairs/) · [Gazebo run](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52935168686)
 

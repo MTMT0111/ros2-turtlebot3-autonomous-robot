@@ -1,0 +1,7 @@
+image: final.pgm
+mode: trinary
+resolution: 0.05000000074505806
+origin: [-3.855466946402332, -3.019063176686754, 0.0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

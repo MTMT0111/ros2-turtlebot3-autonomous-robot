@@ -139,6 +139,7 @@ def timed_drive(folder, info, maps, state, goals, wait, stopped):
         choice = choose(current, state['last'][1:], state['transform'], info['route'], info['seed'], i)
         info['legs'].append(dict(stamp_ns=now(), proposal=choice))
         if not choice:
+            info['hold_transform'] = state['transform']
             info['reason'] = 'No admissible target. Hold position until deadline.'
             wait(done, 160)
             break

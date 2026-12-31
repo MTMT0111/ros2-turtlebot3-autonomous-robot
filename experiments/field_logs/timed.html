@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>60 s · TurtleBot3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f7;color:#133445;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1180px,96%);margin:clamp(10px,3vw,38px) auto;padding:0 10px}
+header,.bar,.title,.stats,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.title,footer{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,3vw,38px);line-height:1.2;letter-spacing:-.025em;margin:7px 0 0}
+h2{font-size:20px;color:var(--accent)}
+.kicker{letter-spacing:.14em;font-size:12px;font-weight:bold}
+p,small,label,footer{color:#496573;font-size:14px}
+.bar,section{padding:18px;border-radius:15px;background:white;box-shadow:0 1px 3px #1937490f}
+.bar{margin:24px 0 18px}
+button,select{font:inherit;padding:7px 12px;border:1px solid #cfd9df;background:white;color:inherit;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#006db4}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2688c5;outline-offset:2px}
+#play{background:#123447;color:white;min-width:96px}
+input{flex:1 1 150px;accent-color:#006db4;cursor:pointer}
+output{min-width:98px;text-align:right}
+article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+section{border-top:4px solid var(--accent)}
+.stats{margin:18px 0 14px;justify-content:space-between}
+b{display:block;font-weight:650;font-size:clamp(22px,2vw,28px);line-height:1.25}
+canvas{width:100%;display:block;border-radius:5px;background:#f2f5f7}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}
+figcaption{margin:0 0 6px;font-size:13px;font-weight:600}
+.stamps{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.stamps button{font-size:13px;padding:4px 8px;border-radius:6px}
+.stamps button[aria-current=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+footer{margin:16px 0 5px}
+@media(max-width:840px){article{grid-template-columns:1fr}.bar{gap:8px}input{order:4;flex-basis:100%}main{max-width:620px}}
+@media(max-width:480px){main{padding:0 2px}.bar,section{padding:12px}.maps{gap:6px}output{margin-left:auto}.bar{position:sticky;top:0;z-index:1}.kicker{font-size:11px}}
+</style>
+<main>
+<header>
+<div><div class="kicker">TURTLEBOT3 &nbsp; / &nbsp; GAZEBO &nbsp; + &nbsp; SLAM TOOLBOX</div>
+<h1 data-en="Same clock, different turns" data-zh="同样的 60 秒，两条探索路线"></h1></div>
+<button id="language">中文</button>
+</header>
+<div class="bar">
+<label><span data-en="Seed" data-zh="种子"></span> <select id="seed"></select></label>
+<button id="play"></button>
+<button id="reset" data-en="Reset" data-zh="复位"></button>
+<select id="speed" aria-label="Speed / 倍速"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+<input id="slider" aria-label="Timeline / 仿真时间" type="range" min="0" max="60000" step="10" value="0">
+<output id="clock"></output>
+</div>
+<article></article>
+<footer><strong data-en="Solid = measured track · Dashed = plan · Ring = goal" data-zh="实线为实测轨迹，虚线为当次规划，空圈为目标"></strong>
+<span data-en="SLAM maps · White = free, charcoal = occupied, grey = unknown" data-zh="SLAM 地图 · 白色可通行，深色占用，灰色未知"></span></footer>
+<p data-en="Start at the first planning stop. Select a timestamp to jump to a decision or the cutoff. Maps and net area update only at these stops. Map stamps are relative to the start. Each grid uses its own SLAM frame." data-zh="从首次规划停车点开始计时。点击时间可跳到选点或截止时刻，地图与净增面积仅在这些时刻更新。地图时间相对计时起点，各图采用各自的 SLAM 坐标系。"></p>
+</main>
+<template>
+<section>
+<div class="title"><h2></h2><small></small></div>
+<div class="stats">
+<div><span data-en="Net known area" data-zh="净增已知面积"></span><b></b></div>
+<div><span data-en="Distance driven" data-zh="实测里程"></span><b></b></div>
+</div>
+<div class="maps">
+<figure><figcaption data-en="Gazebo · world" data-zh="仿真世界轨迹"></figcaption><canvas width="624" height="496"></canvas></figure>
+<figure><figcaption class="stamp"></figcaption><canvas width="624" height="496"></canvas></figure>
+</div>
+<div class="stamps"></div>
+</section>
+</template>
+<script>
+'use strict';
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const seed=$('seed'), slider=$('slider'), play=$('play');
+let current=0, last=0, frame=0, playing=false, zh=false;
+for(const id of data.seeds) seed.add(new Option(id,id));
+const panels=['frontier','random'].map((name,i)=>{
+  const card=document.querySelector('template').content.firstElementChild.cloneNode(true);
+  const color=i===0?'#006db4':'#c44919';
+  card.style.setProperty('--accent',color);
+  const [world,map]=[...card.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
+  const [gain,length]=card.querySelectorAll('b');
+  document.querySelector('article').append(card);
+  return {card,world,map,gain,length,name,color};
+});
+function mapView(p,g){
+  const c=p.map;
+  c.fillStyle='#dce5ea';c.fillRect(0,0,624,496);
+  const [x,y,k]=p.frame;
+  const cells=document.createElement('canvas');
+  cells.width=g.width;cells.height=g.height;
+  const pen=cells.getContext('2d');
+  for(let i=0;i<g.cells.length;i++){
+    if(g.cells[i]==='?')continue;
+    pen.fillStyle=g.cells[i]==='.'?'#fff':'#133445';
+    pen.fillRect(i%g.width,g.height-1-Math.floor(i/g.width),1,1);
+  }
+  c.imageSmoothingEnabled=false;
+  c.drawImage(cells,312+(g.x-x)*k,248+(y-g.y-g.height*.05)*k,g.width*.05*k,g.height*.05*k);
+}
+function updatePanel(p){
+  const {trace,grids}=p.run;
+  const active=grids.reduce((j,g,i)=>g.t<=current?i:j,0);
+  const g=grids[active];
+  if(p.snapshot!==active){
+    mapView(p,g);
+    p.snapshot=active;
+    p.card.querySelector('.stamp').textContent='SLAM · '+(g.stamp/1000).toFixed(2)+' s';
+    p.gain.textContent=(g.gain>0?'+':'')+g.gain.toFixed(4)+' m²';
+    p.card.querySelectorAll('.stamps button').forEach((b,i)=>b.setAttribute('aria-current',i===active));
+  }
+  p.card.querySelector('small').textContent=current>=data.budget?(zh?'时间到':'Time limit'):(zh?'选点 ':'Decision ')+(active+1);
+  const c=p.world;
+  c.fillStyle='#f2f5f7';c.fillRect(0,0,624,496);
+  c.save();c.translate(312,248);c.scale(80,-80);
+  c.fillStyle='#133445';
+  for(const [l,b,r,t] of data.walls)c.fillRect(l,b,r-l,t-b);
+  const plan=p.run.plans[Math.min(active,p.run.plans.length-1)];
+  if(plan.length){
+    c.save();
+    c.strokeStyle=p.color;c.lineWidth=.04;c.setLineDash([.08,.055]);
+    c.beginPath();
+    for(const [x,y] of plan)c.lineTo(x,y);
+    c.stroke();c.setLineDash([]);
+    const [gx,gy]=plan[plan.length-1];
+    c.beginPath();c.arc(gx,gy,.105,0,2*Math.PI);c.stroke();
+    c.restore();
+  }
+  c.strokeStyle=p.color;c.lineCap='round';c.lineJoin='round';c.lineWidth=.077;c.beginPath();
+  let pose=trace[0];
+  for(const sample of trace){
+    if(sample[0]>current)break;
+    pose=sample;c.lineTo(sample[1],sample[2]);
+  }
+  c.stroke();
+  p.length.textContent=pose[4].toFixed(3)+' m';
+  c.translate(pose[1],pose[2]);c.rotate(pose[3]);
+  c.fillStyle=p.color;c.beginPath();c.arc(0,0,.145,0,2*Math.PI);c.fill();
+  c.strokeStyle='#fff';c.lineWidth=.025;c.stroke();
+  c.beginPath();c.moveTo(.08,0);c.lineTo(-.055,.075);c.lineTo(-.055,-.075);c.closePath();c.fillStyle='#fff';c.fill();
+  c.restore();
+}
+function render(){
+  slider.value=String(current);
+  $('clock').textContent=(current/1000).toFixed(2)+' / 60 s';
+  play.textContent=playing?(zh?'暂停':'Pause'):current>=data.budget?(zh?'重播':'Replay'):(zh?'播放':'Play');
+  for(const p of panels)updatePanel(p);
+}
+function seek(ms){
+  cancelAnimationFrame(frame);
+  playing=false;current=ms;render();
+}
+function loadSeed(){
+  for(const p of panels){
+    p.run=data.runs[seed.value][p.name];
+    p.snapshot=-1;
+    const gs=p.run.grids, buttons=p.card.querySelector('.stamps');
+    const l=Math.min(...gs.map(g=>g.x)),b=Math.min(...gs.map(g=>g.y));
+    const r=Math.max(...gs.map(g=>g.x+g.width*.05)),t=Math.max(...gs.map(g=>g.y+g.height*.05));
+    p.frame=[(l+r)/2,(b+t)/2,Math.min(606/(r-l),478/(t-b))];
+    buttons.replaceChildren();
+    for(const g of gs){
+      const jump=document.createElement('button');
+      jump.textContent=(g.t/1000).toFixed(2)+' s';jump.onclick=()=>seek(g.t);buttons.append(jump);
+    }
+  }
+  seek(0);
+}
+function language(){
+  document.documentElement.lang=zh?'zh-CN':'en';
+  $('language').textContent=zh?'English':'中文';
+  document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en);
+  panels[0].card.querySelector('h2').textContent=zh?'前沿选点':'Frontier';
+  panels[1].card.querySelector('h2').textContent=zh?'随机可达点':'Random reachable';
+  render();
+}
+function tick(now){
+  if(!playing)return;
+  current=Math.min(data.budget,current+Number($('speed').value)*Math.max(0,now-last));
+  last=now;
+  if(current===data.budget)playing=false;
+  render();
+  if(playing)frame=requestAnimationFrame(tick);
+}
+play.onclick=()=>{
+  if(playing){seek(current);return}
+  if(current===data.budget)current=0;
+  playing=true;last=performance.now();render();frame=requestAnimationFrame(tick);
+};
+slider.oninput=()=>seek(Number(slider.value));
+$('language').onclick=()=>{zh=!zh;language()};
+$('reset').onclick=()=>seek(0);
+seed.onchange=loadSeed;
+loadSeed();language();
+</script>
+</html>

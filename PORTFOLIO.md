@@ -2,7 +2,25 @@
 
 [English](README.md) · [运行指南](docs/environment.md) · [Humble 验证日志](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/49080158455)
 
-**每走一米，小车能多探明多少区域？** 在三组 Gazebo 配对仿真中，优先选择能看到更多未知边界格的地点，每米新增的已知面积都高于按当前朝向选点的对照组。三组差值的中位数为 **+0.67 平方米/米**。其中两组边界选点耗时更长。
+**同样给 60 秒，优先探索已知和未知区域的边界，能多探明多少地方？** 在新增的交错走廊地图里，前沿选点在三组 Gazebo 配对仿真中有两组领先。种子 **2026** 这组恰好说明了时间成本。前沿选点每米探明的面积更大，但到时比随机可达点组**少了 1.1925 平方米**。
+
+**[下载 60 秒双语回放](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/timed-player.zip)** · [六趟结果](docs/timed.csv) · [地图、轨迹与复现说明](experiments/field_logs/corridors/) · [Gazebo 运行记录](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/53016742675)
+
+![三组等时仿真。蓝色实线为前沿选点，橙色虚线为随机可达点。种子 42、314、2026 下两组净增已知面积之差分别为正 2.36、正 2.81、负 1.1925 平方米。](docs/timed.svg)
+
+解压后打开 `timed.html`，点右上角的“中文”，选 **2026**，再点 **60.00 s**。前沿组首条路线的拐点和终点共 28 个，截止时只到达了其中 18 个。它有 **46.60 秒**发出原地转向指令，随机组为 **34.92 秒**。播放器里的虚线表示当次规划，实线表示实际走过的路径。地图只在选点和计时结束时更新。
+
+两组先走相同的两个固定目标，再给各自 60 秒仿真时间，停车规划和转向都计时。候选点来自各自的实时地图，规划要求沿途 20 厘米半径内均为已知空地，最短网格路径长 1 至 2.5 米。六趟都在途中到时截断。面积按 SLAM 已知格数净变化计算，包含地图修正的影响。每个种子仅一组配对。
+
+在仓库根目录用 Python 3.10 以上版本离线复算，三个输出文件请使用新文件名。
+
+```bash
+python -m experiments.field_logs.replay_timed --csv timed.csv --svg timed.svg --zip timed.zip
+```
+
+## 如果给定相同的规划距离呢？
+
+在九柱地图的三组 Gazebo 配对仿真中，优先选择能看到更多未知边界格的地点，每米新增的已知面积都高于按当前朝向选点的对照组。三组差值的中位数为 **+0.67 平方米/米**。其中两组边界选点耗时更长。
 
 **[下载离线回放](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/raw/main/docs/live-player.zip)** · [六趟结果](docs/live-pairs.csv) · [地图和原始轨迹](experiments/field_logs/pairs/) · [Gazebo 运行记录](https://github.com/MTMT0111/ros2-turtlebot3-autonomous-robot/actions/runs/52935168686)
 
